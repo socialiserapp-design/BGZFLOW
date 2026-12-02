@@ -105,6 +105,7 @@ copy('AGENTS.md',agyBuild?'rules/AGENTS.md':'AGENTS.md');
 copy('docs/automatic-review.md');
 for(const file of ['AUTHORS.md','docs/architecture.md','docs/guide.html','docs/index.html','docs/assets/system-map.svg'])copy(file);
 for(const file of ['hooks/foundation.mjs','hooks/foundation-agy.mjs','hooks/mechanical-safety.mjs','LICENSE','THIRD_PARTY_NOTICES.md','ATTRIBUTION.md','SECURITY.md','HOW-TO-USE.md','docs/install.md','docs/adaptive-foundation.md','docs/enforcement-boundaries.md','docs/testing-skill-sources.json','docs/project-recall.md','docs/packaging-and-hosts.md','docs/skill-harmony-audit.md','docs/foundation-session.md','docs/questioning-method.md','docs/mailbox.md','docs/testing-ladder.md','templates/CHECKPOINT.md','templates/PROJECT-AGENTS.md','templates/DECISIONS.md','templates/LIVE-MANIFEST.md'])copy(file);
+for(const extra of ['agents','tools/foundation/cot-proxy-pipeline.mjs','tools/foundation/cot-proxy-eval.mjs','tools/foundation/training-harvester.mjs','tools/foundation/mutation-runner.mjs','tools/foundation/toolchain-manifest.json','tools/foundation/toolchain-configs'])if(fs.existsSync(path.join(root,extra)))copy(extra);
 for(const file of ['docs/native-learning.md','docs/automatic-methods.md','LICENSES/DeepSeek-SuperAgent-MIT.txt','docs/design-skill-sources.md','docs/design-skill-sources.json','docs/design-expansion.md','docs/design-library-imports.md','LICENSES/LicenseRef-Taste-Assets.txt'])copy(file);
 fs.writeFileSync(path.join(output,'VERSION'),version+'\n');
 fs.mkdirSync(path.join(output,'vendor'),{recursive:true});
@@ -117,7 +118,7 @@ for(const [file,from,to] of [['tools/foundation/jev-provider.mjs',"'@typesafe-ai
 for(const [name,relative] of [['typesafe','node_modules/@typesafe-ai/sdk/LICENSE'],['yaml','node_modules/yaml/LICENSE'],['toml','node_modules/smol-toml/LICENSE']]){
   if(fs.existsSync(path.join(root,relative)))fs.copyFileSync(path.join(root,relative),path.join(output,'vendor',`${name}.LICENSE`));
 }
-const description='Adaptive AI workflow: relevant skills, preserved intent, real outcome checks and optional multi-agent coordination.';
+const description='Multi-provider AI orchestration, System One decision routing (Jev 1.14), 7 specialist agents, zero-trust eval sandbox, and a Two-Speed Cloud + Local CoT-Proxy LoRA Self-Improvement Flywheel.';
 const metadata={name:'bgzflow',version,description,author:{name:'Simeon Kontogeorges'},homepage:'https://github.com/socialiserapp-design/BGZFLOW',repository:'https://github.com/socialiserapp-design/BGZFLOW',license:JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).license,keywords:['agents','skills','testing','workflow']};
 json(path.join(output,'plugin.json'),metadata);
 if(!agyBuild)json(path.join(output,'.claude-plugin/plugin.json'),metadata);

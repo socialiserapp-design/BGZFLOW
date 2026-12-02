@@ -1,6 +1,6 @@
-# BGZFLOW 2.8.5
+# BGZFLOW 3.0.0
 
-Adaptive AI workflow: relevant skills, preserved intent, real outcome checks and optional multi-agent coordination.
+Multi-provider AI orchestration, System One decision routing (Jev 1.14), 7 specialist agents, zero-trust eval sandbox, and a Two-Speed Cloud + Local CoT-Proxy LoRA Self-Improvement Flywheel.
 
 This installable package contains the large skill library and local runtime dependencies. Only relevant methods are delivered to the agent. The general bg-jev skill and six specialists use the official TypeSafe connection for selection and useful on-demand judgments. Use your own Jev key (TYPESAFE_API_KEY or your protected .typesafe_key); if unavailable, the main agent continues with the catalogue and available evidence. A local preview makes no service call. See HOW-TO-USE.md for everyday use and the specialist names.
 

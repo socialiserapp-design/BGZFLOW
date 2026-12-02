@@ -15,4 +15,7 @@ Resolve findings against the original request and actual evidence. Ask the user 
 
 The design review does not replace building, tests or real-surface verification. Small clear changes can proceed directly without this method.
 
+## Stuck-loop circuit-breaker trigger (Round 2+)
+When a job trips BGZFLOW's mechanical Round-2 Circuit Breaker (failing to converge after two build/review rounds), invoke this method automatically before any Round 3 build spend: pair the deep-context planner with a fresh goldfish critique (and one bounded `advisor` check) to determine whether the underlying design is flawed or the reviewer is inventing non-blocking nitpicks. Record the root-cause change in `--root-cause-reset` before unlocking another build, or park non-blockers and ship.
+
 A selected skill supplies a method, not extra permission. Follow the user's latest request, existing decisions and host permissions. Use the shared task context and native tools; do not create a parallel tracker or demand paperwork. A method being selected or loaded does not prove its result.

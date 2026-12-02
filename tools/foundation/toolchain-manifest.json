@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "description": "Pinned standard-check tools that BGZFLOW installs once and runs for any JavaScript or TypeScript project.",
+  "packages": [
+    { "name": "@biomejs/biome", "version": "2.6.8" },
+    { "name": "dependency-cruiser", "version": "18.7.2" },
+    { "name": "jscpd", "version": "5.4.3" },
+    { "name": "knip", "version": "6.45.1" },
+    { "name": "secretlint", "version": "14.0.1" },
+    { "name": "@secretlint/secretlint-rule-preset-recommend", "version": "13.1.0" },
+    { "name": "typescript", "version": "6.0.3" },
+    { "name": "pnpm", "version": "10.34.9" },
+    { "name": "@stryker-mutator/core", "version": "10.1.1" }
+  ],
+  "tools": {
+    "stryker": {
+      "package": "@stryker-mutator/core",
+      "version": "10.1.1",
+      "bin": "bin/stryker.js",
+      "checks": ["mutation"]
+    },
+    "biome": {
+      "package": "@biomejs/biome",
+      "version": "2.6.8",
+      "bin": "bin/biome",
+      "checks": ["lint", "format", "complexity", "silentFailure"]
+    },
+    "dependency-cruiser": {
+      "package": "dependency-cruiser",
+      "version": "18.7.2",
+      "bin": "bin/dependency-cruiser.mjs",
+      "checks": ["boundaries"]
+    },
+    "knip": {
+      "package": "knip",
+      "version": "6.45.1",
+      "bin": "bin/knip.js",
+      "checks": ["deadCode"]
+    },
+    "jscpd": {
+      "package": "jscpd",
+      "version": "5.4.3",
+      "bin": "run-jscpd.js",
+      "checks": ["duplication"]
+    },
+    "secretlint": {
+      "package": "secretlint",
+      "version": "14.0.1",
+      "rulePackage": "@secretlint/secretlint-rule-preset-recommend",
+      "ruleVersion": "13.1.0",
+      "bin": "bin/secretlint.js",
+      "checks": ["secrets"]
+    }
+  },
+  "checks": {
+    "lint": { "tool": "biome", "kind": "line" },
+    "format": { "tool": "biome", "kind": "format" },
+    "complexity": { "tool": "biome", "kind": "line" },
+    "boundaries": { "tool": "dependency-cruiser", "kind": "project" },
+    "deadCode": { "tool": "knip", "kind": "project" },
+    "silentFailure": { "tool": "biome", "kind": "line" },
+    "duplication": { "tool": "jscpd", "kind": "line" },
+    "secrets": { "tool": "secretlint", "kind": "line" },
+    "security": { "tool": "package-manager-audit", "kind": "project" }
+  }
+}

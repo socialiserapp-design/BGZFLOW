@@ -1,0 +1,6 @@
+interface:
+  display_name: "Small-model work orders"
+  short_description: "Hand code edits to DeepSeek or other cheap models with locked tests and script judging"
+  default_prompt: "Apply $bg-small-model-work-orders: check the job fits a small model, fix the root cause, files and tests first, write a one-page order, judge by script with file-revert mutation and the static floor, add real-app evidence where needed, repair once, then escalate."
+policy:
+  allow_implicit_invocation: true

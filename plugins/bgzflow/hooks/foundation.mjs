@@ -12,14 +12,61 @@ import { readProjectRecordViews, renderRecordView } from '../tools/foundation/re
 import { derivePlanStage, routingEnvironmentFingerprint, routingInputFingerprint, nativeRoutingContext, latestWorkRequest, isContinuationOnly, isConversationOnly } from '../tools/foundation/stage-selection.mjs';
 import { resolveProjectRoot } from '../tools/foundation/project-root.mjs';
 import { describeToolActivity } from '../tools/foundation/activity-selection.mjs';
-import {isAppGeneratedSuggestion} from '../tools/foundation/message-origin.mjs';
+import {isAppGeneratedSuggestion,isAutomatedPrompt} from '../tools/foundation/message-origin.mjs';
 import {historyDelivery} from '../tools/foundation/history-delivery.mjs';
 import {efficiencyBaseline} from '../tools/foundation/efficiency-baseline.mjs';
 import {completionReviewGuidance} from '../tools/foundation/completion-review.mjs';
 import {projectDecisionFiles} from '../tools/foundation/project-decisions.mjs';
+import {renderStartupAdrSummary} from '../tools/foundation/adr.mjs';
+import {analyzePromptFence} from '../tools/foundation/prompt-fence.mjs';
+import {
+  detectOrchestratorDirective,
+  inferOrchestratorFromHistory,
+  detectLeadCodePolicyDirective,
+  inferLeadCodePolicyFromHistory,
+  extractCompactedUserRequests,
+  readOrchestratorState,
+  writeOrchestratorState,
+  updateSubagentLifecycle,
+  isWorkerInvocation,
+  renderOrchestratorContext,
+  renderLeadPulse,
+  renderFounderPlainEnglishTail,
+  isVerifiedCompactionRow,
+  computeDeterministicCompactId,
+  orchestratorStatePath,
+  replayTranscriptIntoState,
+  readAntigravityTranscriptRows,
+} from '../tools/foundation/orchestrator-mode.mjs';
+import {
+  inspectFounderOutput,
+  isFounderCodeRequest,
+  isFounderSymptomReport,
+  isFounderLateHour,
+  inspectFounderIntakeHints,
+  FOUNDER_TRACE_CONTEXT,
+  detectCaptureControl,
+  loadPlainEnglishConfig,
+  buildFounderCorrectionLine,
+} from '../tools/foundation/plain-english-gate.mjs';
+import {
+  resolveCanonicalTracker,
+  autoRefreshTrackerOnEvent,
+  checkTrackerComplianceOnStop,
+} from '../tools/foundation/tracker-guard.mjs';
 
 const eventName = input => input.hook_event_name || input.hookEventName || input.event;
 const needsCompactRestore = state => state.events.findLastIndex(item => item.event === 'PostCompact') > state.events.findLastIndex(item => item.event === 'ContextRestored');
+
+function founderIntakeContext(prompt, state, options, restore = false) {
+  const trace = isFounderSymptomReport(prompt) || (restore && !prompt && state.lastSymptomReported);
+  const rested = new Date(options.now ?? Date.now()) - Date.parse(state.lastHumanAt) >= 2 * 3600000;
+  const hints = inspectFounderIntakeHints(prompt, {
+    now: options.now, localHour: options.localHour,
+    activeSince: rested ? undefined : state.activeStretchStartedAt, timestamps: options.timestamps,
+  });
+  return [trace ? FOUNDER_TRACE_CONTEXT : '', ...hints].filter(Boolean).join('\n');
+}
 
 function projectHistory(input, state, options, { force = false } = {}) {
   if (options.recall !== true) return ''; // Cross-chat lookup is explicit and on demand.
@@ -80,7 +127,142 @@ function startupGuidance(input, options) {
       blocks.push(`${label}\n${fs.readFileSync(file,'utf8')}`);
     }catch{/* Optional project decisions may not exist. */}
   }
+  try {
+    const adrSummary=renderStartupAdrSummary(projectRoot);
+    if(adrSummary)blocks.push(adrSummary);
+  } catch {/* Design records are optional and never block startup. */}
   return blocks.join('\n\n');
+}
+
+const defaultAgyTranscriptRoots = () => [
+  path.join(os.homedir(), '.gemini', 'antigravity', 'brain'),
+  path.join(os.homedir(), '.gemini', 'antigravity-cli', 'brain'),
+  path.join(os.homedir(), '.gemini', 'antigravity-ide', 'brain'),
+];
+
+const isInsideAnyRoot = (file, roots) => roots.some(root => {
+  try {
+    const resolvedRoot = fs.realpathSync(root);
+    const rel = path.relative(resolvedRoot, file);
+    return rel && rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
+  } catch {
+    const rel = path.relative(path.resolve(root), file);
+    return rel && rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
+  }
+});
+
+/**
+ * Resolve an Antigravity transcript path inside allowed transcriptRoots,
+ * preferring transcript_full.jsonl alongside transcript.jsonl when present.
+ */
+function resolveSafeAgyTranscript(transcriptPath, options = {}) {
+  if (typeof transcriptPath !== 'string') return null;
+  const base = path.basename(transcriptPath).toLowerCase();
+  if (!['transcript.jsonl', 'transcript_full.jsonl'].includes(base)) return null;
+  const roots = options.transcriptRoots || defaultAgyTranscriptRoots();
+  try {
+    const candidate = fs.existsSync(transcriptPath)
+      ? fs.realpathSync(transcriptPath)
+      : (base === 'transcript.jsonl'
+        ? fs.realpathSync(path.join(path.dirname(transcriptPath), 'transcript_full.jsonl'))
+        : '');
+    if (!candidate || !isInsideAnyRoot(candidate, roots)) return null;
+    let file = candidate;
+    if (path.basename(file).toLowerCase() === 'transcript.jsonl') {
+      const fullSibling = path.join(path.dirname(transcriptPath), 'transcript_full.jsonl');
+      try {
+        if (fs.existsSync(fullSibling)) {
+          const fullReal = fs.realpathSync(fullSibling);
+          if (isInsideAnyRoot(fullReal, roots) && fs.statSync(fullReal).isFile()) {
+            file = fullReal;
+          }
+        }
+      } catch { /* keep transcript.jsonl */ }
+    }
+    return file;
+  } catch {
+    return null;
+  }
+}
+
+function extractGenericAssistantText(row) {
+  if (!row || typeof row !== 'object') return '';
+  if (row.type === 'assistant' || row.role === 'assistant' || row.message?.role === 'assistant') {
+    const body = row.message?.content ?? row.content ?? row.text ?? row.output_text;
+    if (typeof body === 'string') return body;
+    if (Array.isArray(body)) {
+      return body
+        .map(b => (typeof b === 'string' ? b : (b?.type === 'thinking' || b?.type === 'tool_use' ? '' : (b?.text || b?.output_text || ''))))
+        .filter(Boolean)
+        .join('\n');
+    }
+  }
+  if (row.type === 'response_item' && row.payload?.type === 'message' && row.payload?.role === 'assistant') {
+    const content = row.payload.content;
+    if (typeof content === 'string') return content;
+    if (Array.isArray(content)) {
+      return content.map(b => b?.text || '').filter(Boolean).join('\n');
+    }
+  }
+  return '';
+}
+
+function readTailAssistantMessage(transcriptPath, options = {}) {
+  if (typeof transcriptPath !== 'string' || !transcriptPath.trim()) return '';
+  let fd;
+  try {
+    const file = fs.realpathSync(transcriptPath);
+    if (Array.isArray(options.transcriptRoots) && !isInsideAnyRoot(file, options.transcriptRoots)) return '';
+    if (!fs.statSync(file).isFile()) return '';
+    fd = fs.openSync(file, 'r');
+    const size = fs.fstatSync(fd).size;
+    const length = Math.min(size, 2 * 1024 * 1024);
+    const bytes = Buffer.alloc(length);
+    fs.readSync(fd, bytes, 0, length, size - length);
+    const lines = bytes.toString('utf8').split('\n');
+    if (size > length) lines.shift();
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const line = lines[i];
+      if (!line || (!line.includes('assistant') && !line.includes('PLANNER_RESPONSE'))) continue;
+      let row;
+      try { row = JSON.parse(line); } catch { continue; }
+      const text = extractGenericAssistantText(row);
+      if (text && text.trim()) return text;
+    }
+  } catch { /* unreadable transcript must never block Stop */ }
+  finally { if (fd !== undefined) fs.closeSync(fd); }
+  return '';
+}
+
+function prepareStopInput(input, options = {}) {
+  if (eventName(input) !== 'Stop') return input;
+  const next = { ...input };
+  if (typeof next.transcriptPath === 'string') {
+    const safeFile = resolveSafeAgyTranscript(next.transcriptPath, options);
+    if (safeFile) {
+      try {
+        const projectRoot = resolveProjectRoot(next, options);
+        const stateFile = orchestratorStatePath({ ...next, session_id: next.session_id || next.conversationId, cwd: projectRoot }, { ...options, projectRoot });
+        if (stateFile && !fs.existsSync(stateFile) && options.replayOnMissing !== false) {
+          replayTranscriptIntoState(safeFile, projectRoot, next.session_id || next.conversationId, { ...options, projectRoot, env: options.env || process.env });
+        }
+      } catch { /* fail-safe */ }
+      if (!next.last_assistant_message || !next.lastUserInput) {
+        const parsed = readAntigravityTranscriptRows(safeFile);
+        if (!next.last_assistant_message && parsed.latestPlannerResponse?.text) {
+          next.last_assistant_message = parsed.latestPlannerResponse.text;
+        }
+        if (!next.lastUserInput && parsed.latestUserInput?.text && !parsed.latestUserInput.unavailable) {
+          next.lastUserInput = parsed.latestUserInput.text;
+        }
+      }
+    }
+  }
+  if (!next.last_assistant_message && typeof next.transcript_path === 'string') {
+    const text = readTailAssistantMessage(next.transcript_path, options);
+    if (text) next.last_assistant_message = text;
+  }
+  return next;
 }
 
 // Antigravity PreInvocation contains no prompt. Only its explicit human rows
@@ -88,35 +270,63 @@ function startupGuidance(input, options) {
 export function prepareNativeInput(input, options = {}) {
   if (eventName(input) !== 'PreInvocation') return input;
   const normalized = { ...input, hook_event_name: 'UserPromptSubmit', session_id: input.conversationId, cwd: options.projectRoot || input.workspacePaths?.[0] };
-  const transcript = input.transcriptPath;
-  if (typeof transcript !== 'string' || !['transcript.jsonl','transcript_full.jsonl'].includes(path.basename(transcript))) return normalized;
+  const file = resolveSafeAgyTranscript(input.transcriptPath, options);
+  if (!file) return normalized;
   let fd;
   try {
-    const file = fs.realpathSync(transcript);
-    const roots = options.transcriptRoots || [path.join(os.homedir(), '.gemini', 'antigravity', 'brain'), path.join(os.homedir(), '.gemini', 'antigravity-cli', 'brain'), path.join(os.homedir(), '.gemini', 'antigravity-ide', 'brain')];
-    if (!roots.some(root => { const rel = path.relative(path.resolve(root), file); return rel && rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel); })) return normalized;
+    const projectRoot = resolveProjectRoot(normalized, options);
+    const stateFile = orchestratorStatePath(normalized, { ...options, projectRoot });
+    if (stateFile && !fs.existsSync(stateFile) && options.replayOnMissing !== false) {
+      replayTranscriptIntoState(file, projectRoot, normalized.session_id, { ...options, projectRoot, env: options.env || process.env });
+    }
     fd = fs.openSync(file, 'r');
     const size = fs.fstatSync(fd).size;
     const length = Math.min(size, 2 * 1024 * 1024);
     const bytes = Buffer.alloc(length); fs.readSync(fd, bytes, 0, length, size - length);
     const lines = bytes.toString('utf8').split('\n');
     if (size > length) lines.shift();
+    let compactId = null;
+    let compactedUserRequests = [];
+    let latestPromptResult = null;
     for (let index = lines.length - 1; index >= 0; index--) {
-      let row; try { row = JSON.parse(lines[index]); } catch { continue; }
-      if (row.type !== 'USER_INPUT' || row.source !== 'USER_EXPLICIT' || typeof row.content !== 'string') continue;
-      // Current native CLI wraps the request and host-added settings in one row.
-      // Only the actual request is a user decision; added host metadata is not.
-      let prompt=row.content;
-      if(prompt.startsWith('<USER_REQUEST>')) {
-        // The final valid boundary preserves literal wrapper examples in the
-        // user's own text. Unknown/malformed wrappers are not human authority.
-        const boundaries=[...prompt.matchAll(/<\/USER_REQUEST>\s*(?=<(?:ADDITIONAL_METADATA|USER_SETTINGS_CHANGE)>|$)/g)];
-        const boundary=boundaries.at(-1);
-        if(!boundary)return {...normalized,native_prompt_unavailable:true};
-        prompt=prompt.slice('<USER_REQUEST>'.length,boundary.index).replace(/^\r?\n/,'').replace(/\r?\n$/,'');
+      const line = lines[index];
+      if (!line || (!line.includes('SYSTEM') && !line.includes('USER_INPUT'))) continue;
+      let row; try { row = JSON.parse(line); } catch { continue; }
+      if (!compactId && isVerifiedCompactionRow(row)) {
+        compactId = computeDeterministicCompactId(row, index);
+        compactedUserRequests = extractCompactedUserRequests(row.content);
       }
-      return { ...normalized, prompt, source_message_id: String(row.step_index ?? row.created_at), message_truncated: Boolean(row.truncated_fields && Object.keys(row.truncated_fields).length) };
+      if (!latestPromptResult && row.type === 'USER_INPUT' && row.source === 'USER_EXPLICIT' && typeof row.content === 'string') {
+        // Current native CLI wraps the request and host-added settings in one row.
+        // Only the actual request is a user decision; added host metadata is not.
+        let prompt = row.content;
+        if (prompt.startsWith('<USER_REQUEST>')) {
+          // The final valid boundary preserves literal wrapper examples in the
+          // user's own text. Unknown/malformed wrappers are not human authority.
+          const boundaries = [...prompt.matchAll(/<\/USER_REQUEST>\s*(?=<(?:ADDITIONAL_METADATA|USER_SETTINGS_CHANGE)>|$)/g)];
+          const boundary = boundaries.at(-1);
+          if (!boundary) {
+            latestPromptResult = { native_prompt_unavailable: true };
+            continue;
+          }
+          prompt = prompt.slice('<USER_REQUEST>'.length, boundary.index).replace(/^\r?\n/, '').replace(/\r?\n$/, '');
+        }
+        latestPromptResult = {
+          prompt,
+          source_message_id: String(row.step_index ?? row.created_at ?? index),
+          message_truncated: Boolean(row.truncated_fields && Object.keys(row.truncated_fields).length),
+        };
+      }
+      if (compactId && latestPromptResult) break;
     }
+    const compactFields = {
+      ...(compactId ? { native_compact_id: compactId } : {}),
+      ...(compactedUserRequests.length ? { compacted_user_requests: compactedUserRequests } : {}),
+    };
+    if (latestPromptResult) {
+      return { ...normalized, ...latestPromptResult, ...compactFields };
+    }
+    if (compactId || compactedUserRequests.length) return { ...normalized, ...compactFields };
   } catch { /* Unavailable transcript must not block a native invocation. */ }
   finally { if (fd !== undefined) fs.closeSync(fd); }
   return normalized;
@@ -226,33 +436,152 @@ async function restoreMethods(input, state, options) {
   } catch { return 'Previously selected methods could not be restored; select them from the current catalogue before relying on them.'; }
 }
 
+function resolveFounderPlainEnglish(input, orchState, projectRoot, options, { worker, codeRequested, captureState, orchOptions }) {
+  const peCfg = loadPlainEnglishConfig({
+    home: options.home,
+    projectRoot,
+    allowAliases: options.allowAliases,
+    plainEnglishAlways: options.plainEnglishAlways,
+    founderGateMode: options.founderGateMode,
+  });
+  let nextState = orchState;
+  let pendingCorrection = null;
+  if (!worker && !codeRequested && nextState.founderGate?.pending) {
+    pendingCorrection = nextState.founderGate;
+    nextState = writeOrchestratorState(input, { founderGate: null }, orchOptions) || { ...nextState, founderGate: null };
+  }
+  const activeCapture = captureState || nextState.captureMode;
+  const enabled = typeof options.enabled === 'boolean' ? options.enabled : Boolean(nextState.enabled);
+  const shouldInject = !worker && !codeRequested
+    && Boolean(enabled || peCfg.plainEnglishAlways || pendingCorrection || activeCapture?.active);
+  return {
+    peCfg,
+    orchState: nextState,
+    tail: shouldInject
+      ? renderFounderPlainEnglishTail({ correctionPending: pendingCorrection, captureState: activeCapture, orchestratorEnabled: enabled })
+      : '',
+  };
+}
+
 export async function handleFoundationEvent(input = {}, options = {}) {
   options = { sourceCache: true, ...options };
   const nativeAgy = Boolean(input.conversationId);
   const originalEvent = eventName(input);
   input = prepareNativeInput(input, options);
+  input = prepareStopInput(input, options);
   const event = eventName(input);
   const contextOutput = context => nativeAgy ? { injectSteps: [{ ephemeralMessage: context }] } : { hookSpecificOutput: { hookEventName: event, additionalContext: context } };
   try {
     options = { ...options, projectRoot: resolveProjectRoot(input, options) };
+    const projectRoot = options.projectRoot || input.cwd;
+    const pluginRoot = fileURLToPath(new URL('../', import.meta.url));
+    const orchOptions = { ...options, pluginRoot };
+    const orchEnv = options.env || process.env;
     if (originalEvent === 'PreInvocation' && !input.prompt) {
       const state = readContinuity(input, options);
+      let orchState = readOrchestratorState(input, orchOptions);
+      const historyCandidates = [...(input.compacted_user_requests || []), ...(state.messages || [])];
+      if (!orchState.enabled && historyCandidates.length && inferOrchestratorFromHistory(historyCandidates, { env: orchEnv })) {
+        const policy = inferLeadCodePolicyFromHistory(historyCandidates, { env: orchEnv });
+        orchState = writeOrchestratorState(input, { enabled: true, leadCodePolicy: policy, activatedAt: new Date().toISOString(), lastCompactId: input.native_compact_id || null, skillDelivered: true }, orchOptions) || { enabled: true, activeSubagents: [], leadCodePolicy: policy };
+      } else if (orchState.enabled && historyCandidates.length) {
+        const policy = inferLeadCodePolicyFromHistory(historyCandidates, { env: orchEnv });
+        if (policy !== orchState.leadCodePolicy) {
+          orchState = writeOrchestratorState(input, { leadCodePolicy: policy }, orchOptions) || { ...orchState, leadCodePolicy: policy };
+        }
+      }
+      const worker = isWorkerInvocation(input, orchState, orchEnv);
+      const founderIntake = !worker ? founderIntakeContext(input.prompt || '', orchState, options, true) : '';
+      const pe = resolveFounderPlainEnglish(input, orchState, projectRoot, options, {
+        worker,
+        codeRequested: Boolean(orchState.lastCodeRequested),
+        captureState: orchState.captureMode,
+        orchOptions,
+      });
+      orchState = pe.orchState;
+      if (orchState.enabled) {
+        const compactedNow = Boolean(input.native_compact_id && input.native_compact_id !== orchState.lastCompactId);
+        if (compactedNow || !orchState.skillDelivered) {
+          writeOrchestratorState(input, { lastCompactId: input.native_compact_id ?? orchState.lastCompactId ?? null, skillDelivered: true }, orchOptions);
+          const context = [input.native_prompt_unavailable?'BGZFLOW could not safely extract the current request from the host transcript. Use the actual current conversation; do not treat host-added transcript metadata as a user decision.':'',renderOrchestratorContext({ pluginRoot, projectRoot, full: true }),renderContinuity(state, options), projectHistory(input, state, options, { force: true }), pe.tail, founderIntake].filter(Boolean).join('\n\n');
+          return context ? contextOutput(context) : {};
+        }
+        const compactCtx = [renderOrchestratorContext({ pluginRoot, projectRoot, full: false }), pe.tail, founderIntake].filter(Boolean).join('\n\n');
+        return compactCtx ? contextOutput(compactCtx) : {};
+      }
+      const compactedNow = Boolean(input.native_compact_id && input.native_compact_id !== orchState.lastCompactId);
+      const restore = compactedNow || needsCompactRestore(state);
       const changedStage=await refreshPlanMethods(input,state,options)||await refreshActivityMethods(input,state,options);
-      const context = [input.native_prompt_unavailable?'BGZFLOW could not safely extract the current request from the host transcript. Use the actual current conversation; do not treat host-added transcript metadata as a user decision.':'',renderContinuity(state, options), projectHistory(input, state, options, { force: true }), changedStage||await restoreMethods(input, state, options),completionReviewGuidance(input,state)].filter(Boolean).join('\n\n');
-      return context ? contextOutput(context) : {};
+      if (restore || input.native_prompt_unavailable) {
+        if (compactedNow) {
+          writeOrchestratorState(input, { lastCompactId: input.native_compact_id }, orchOptions);
+        }
+        const context = [input.native_prompt_unavailable?'BGZFLOW could not safely extract the current request from the host transcript. Use the actual current conversation; do not treat host-added transcript metadata as a user decision.':'',renderContinuity(state, options), projectHistory(input, state, options, { force: true }), changedStage||await restoreMethods(input, state, options),completionReviewGuidance(input,state), pe.tail, founderIntake].filter(Boolean).join('\n\n');
+        if (needsCompactRestore(state) && context) captureEvent({ ...input, hook_event_name: 'ContextRestored' }, { ...options, internal: true });
+        return context ? contextOutput(context) : {};
+      }
+      const fastContext = [changedStage, pe.tail, founderIntake].filter(Boolean).join('\n\n');
+      return fastContext ? contextOutput(fastContext) : {};
     }
-    if (input.source_message_id !== undefined) {
+    if (event === 'UserPromptSubmit' && input.source_message_id !== undefined) {
       const previous = readContinuity(input, options);
       if (previous.messages.at(-1)?.sourceMessageId === String(input.source_message_id)) {
+        let orchState = readOrchestratorState(input, orchOptions);
+        const historyCandidates = [...(input.compacted_user_requests || []), ...(previous.messages || [])];
+        if (!orchState.enabled && historyCandidates.length && inferOrchestratorFromHistory(historyCandidates, { env: orchEnv })) {
+          const policy = inferLeadCodePolicyFromHistory(historyCandidates, { env: orchEnv });
+          orchState = writeOrchestratorState(input, { enabled: true, leadCodePolicy: policy, activatedAt: new Date().toISOString(), lastCompactId: input.native_compact_id || null, skillDelivered: true }, orchOptions) || { enabled: true, activeSubagents: [], leadCodePolicy: policy };
+        } else if (orchState.enabled && historyCandidates.length) {
+          const policy = inferLeadCodePolicyFromHistory(historyCandidates, { env: orchEnv });
+          if (policy !== orchState.leadCodePolicy) {
+            orchState = writeOrchestratorState(input, { leadCodePolicy: policy }, orchOptions) || { ...orchState, leadCodePolicy: policy };
+          }
+        }
+        const worker = isWorkerInvocation(input, orchState, orchEnv);
+      const founderIntake = !worker ? founderIntakeContext(input.prompt || '', orchState, options, true) : '';
+        const pe = resolveFounderPlainEnglish(input, orchState, projectRoot, options, {
+          worker,
+          codeRequested: Boolean(orchState.lastCodeRequested),
+          captureState: orchState.captureMode,
+          orchOptions,
+        });
+        orchState = pe.orchState;
+        if (orchState.enabled) {
+          const compactedNow = Boolean(input.native_compact_id && input.native_compact_id !== orchState.lastCompactId);
+          if (compactedNow) {
+            writeOrchestratorState(input, { lastCompactId: input.native_compact_id, skillDelivered: true }, orchOptions);
+            const context = [renderOrchestratorContext({ pluginRoot, projectRoot, full: true }), renderContinuity(previous, options), pe.tail, founderIntake].filter(Boolean).join('\n\n');
+            return context ? contextOutput(context) : {};
+          }
+          const srcPrompt = !worker ? (input.prompt || input.user_prompt || input.userPrompt || '') : '';
+          const fenceHint = srcPrompt ? analyzePromptFence(srcPrompt).hint : '';
+          const compactCtx = [renderOrchestratorContext({ pluginRoot, projectRoot, full: false }), fenceHint, pe.tail, founderIntake].filter(Boolean).join('\n\n');
+          return compactCtx ? contextOutput(compactCtx) : {};
+        }
         // Antigravity supplies invocation-scoped ephemeral context rather than
-        // a documented PostCompact event. Restore bounded history here too.
+        // a documented PostCompact event. Restore bounded history only on compaction.
+        const compactedNow = Boolean(input.native_compact_id && input.native_compact_id !== orchState.lastCompactId);
+        const restore = compactedNow || needsCompactRestore(previous);
         const changedStage=await refreshPlanMethods(input,previous,options)||await refreshActivityMethods(input,previous,options);
-        const context = [renderContinuity(previous, options), projectHistory(input, previous, options, { force: nativeAgy }), changedStage||await restoreMethods(input, previous, options),completionReviewGuidance(input,previous)].filter(Boolean).join('\n\n');
-        return context ? contextOutput(context) : {};
+        if (restore) {
+          if (compactedNow) {
+            writeOrchestratorState(input, { lastCompactId: input.native_compact_id }, orchOptions);
+          }
+          const context = [renderContinuity(previous, options), projectHistory(input, previous, options, { force: nativeAgy }), changedStage||await restoreMethods(input, previous, options),completionReviewGuidance(input,previous), pe.tail, founderIntake].filter(Boolean).join('\n\n');
+          if (needsCompactRestore(previous) && context) captureEvent({ ...input, hook_event_name: 'ContextRestored' }, { ...options, internal: true });
+          return context ? contextOutput(context) : {};
+        }
+        const fastContext = [changedStage, pe.tail, founderIntake].filter(Boolean).join('\n\n');
+        return fastContext ? contextOutput(fastContext) : {};
       }
     }
     const captured = captureEvent(input, options);
-    if (!captured) return {};
+    if (!captured) return event === 'Stop' ? (nativeAgy ? { decision: 'stop' } : {}) : {};
+    if ((event === 'SubagentStart' || event === 'SubagentStop') && readOrchestratorState(input, orchOptions).enabled) {
+      updateSubagentLifecycle(input, orchOptions);
+      writeOrchestratorState(input, { workObservedThisTurn: true, lastWorkAt: new Date().toISOString() }, orchOptions);
+      try { autoRefreshTrackerOnEvent(projectRoot); } catch { /* fail-open */ }
+    }
     // The host may request composer suggestions using the native user envelope.
     // Retain provenance, but never route or recall it as a human instruction.
     if (event === 'UserPromptSubmit' && isAppGeneratedSuggestion(input)) return {};
@@ -261,8 +590,36 @@ export async function handleFoundationEvent(input = {}, options = {}) {
     // next supported prompt, tool or session-start boundary instead.
     if (event === 'PostCompact') return {};
     let context = '';
+    let orchState = readOrchestratorState(input, orchOptions);
     if (event === 'SessionStart') {
       const state = readContinuity(input, options);
+      const historyCandidates = [...(input.compacted_user_requests || []), ...(state.messages || [])];
+      if (!orchState.enabled && historyCandidates.length && inferOrchestratorFromHistory(historyCandidates, { env: orchEnv })) {
+        const policy = inferLeadCodePolicyFromHistory(historyCandidates, { env: orchEnv });
+        orchState = writeOrchestratorState(input, { enabled: true, leadCodePolicy: policy, activatedAt: new Date().toISOString(), lastCompactId: input.native_compact_id || null, skillDelivered: true }, orchOptions) || { enabled: true, activeSubagents: [], leadCodePolicy: policy };
+      } else if (orchState.enabled && historyCandidates.length) {
+        const policy = inferLeadCodePolicyFromHistory(historyCandidates, { env: orchEnv });
+        if (policy !== orchState.leadCodePolicy) {
+          orchState = writeOrchestratorState(input, { leadCodePolicy: policy }, orchOptions) || { ...orchState, leadCodePolicy: policy };
+        }
+      }
+      if (orchState.enabled) {
+        let trackerHint = '';
+        try {
+          const refreshed = autoRefreshTrackerOnEvent(projectRoot);
+          const tr = refreshed?.tracker || resolveCanonicalTracker(projectRoot);
+          if (tr.hasBoard || tr.exists) trackerHint = `Tracker link for founder replies: ${tr.markdownLink}`;
+        } catch { /* fail-open */ }
+        if (state.events.some(item=>item.event==='ContextRestored')&&!needsCompactRestore(state)&&!['compact','clear'].includes(input.source)) {
+          return trackerHint ? contextOutput(trackerHint) : {};
+        }
+        context = [renderOrchestratorContext({ pluginRoot, projectRoot, full: true }), trackerHint, renderContinuity(state, options), projectHistory(input, state, options, { force: true })].filter(Boolean).join('\n\n');
+        if (context) {
+          writeOrchestratorState(input, { skillDelivered: true }, orchOptions);
+          captureEvent({ ...input, hook_event_name: 'ContextRestored' }, { ...options, internal: true });
+        }
+        return context ? contextOutput(context) : {};
+      }
       const baseline=efficiencyBaseline(state);
       if(state.events.some(item=>item.event==='ContextRestored')&&!needsCompactRestore(state)&&!['compact','clear'].includes(input.source))return baseline?contextOutput(baseline):{};
       context = [baseline,startupGuidance(input, options),renderContinuity(state, options), projectHistory(input, state, options, { force: true }), await restoreMethods(input, state, options),completionReviewGuidance(input,state)].filter(Boolean).join('\n\n');
@@ -271,6 +628,82 @@ export async function handleFoundationEvent(input = {}, options = {}) {
       // Keep conversational turns immediate. The original message and any
       // linked answer have already been preserved above. Existing task methods
       // remain in the conversation; real stage changes still select on tools.
+      const incomingPrompt = input.prompt || input.user_prompt || input.userPrompt || '';
+      const peCfg = loadPlainEnglishConfig({
+        home: options.home,
+        projectRoot,
+        allowAliases: options.allowAliases,
+        plainEnglishAlways: options.plainEnglishAlways,
+        founderGateMode: options.founderGateMode,
+      });
+      const worker = isWorkerInvocation(input, orchState, orchEnv);
+      const captureControl = detectCaptureControl(incomingPrompt, orchState.captureMode);
+      const effectivePrompt = captureControl.action === 'exit' && captureControl.combinedText
+        ? captureControl.combinedText
+        : incomingPrompt;
+      const nextCodeRequested = (captureControl.action === 'enter' || captureControl.action === 'append')
+        ? Boolean(orchState.lastCodeRequested)
+        : isFounderCodeRequest(effectivePrompt, Boolean(orchState.lastCodeRequested));
+
+      const symptomReport = !worker && isFounderSymptomReport(effectivePrompt);
+      const founderIntake = !worker ? founderIntakeContext(effectivePrompt, orchState, options) : '';
+      const directive = detectOrchestratorDirective(effectivePrompt, { env: orchEnv });
+      const policyDirective = detectLeadCodePolicyDirective(effectivePrompt, { env: orchEnv });
+
+      const pendingCorrection = (!worker && !nextCodeRequested && orchState.founderGate?.pending)
+        ? orchState.founderGate
+        : null;
+      const previousHumanAt = orchState.lastHumanAt;
+      const humanPrompt = Boolean(String(incomingPrompt ?? '').trim()) && !isAutomatedPrompt(incomingPrompt) && !isAppGeneratedSuggestion(incomingPrompt);
+      const gateStatePatch = {
+        captureMode: captureControl.nextState,
+        lastCodeRequested: nextCodeRequested,
+        lastSymptomReported: symptomReport,
+        ...(humanPrompt ? { activeStretchStartedAt: !previousHumanAt || Date.now() - Date.parse(previousHumanAt) >= 2 * 3600000 ? new Date().toISOString() : (orchState.activeStretchStartedAt || previousHumanAt) } : {}),
+        turnToolCount: 0,
+        turnDelegated: false,
+        workObservedThisTurn: false,
+        ...(humanPrompt ? { lastHumanAt: new Date().toISOString() } : {}),
+        ...(orchState.founderGate?.pending ? { founderGate: null } : {}),
+      };
+
+      if (directive === 'activate') {
+        const policy = policyDirective !== 'none' ? policyDirective : (orchState.leadCodePolicy || 'delegate-only');
+        orchState = writeOrchestratorState(input, { enabled: true, leadCodePolicy: policy, activatedAt: new Date().toISOString(), lastCompactId: input.native_compact_id || orchState.lastCompactId || null, ...gateStatePatch }, orchOptions) || { enabled: true, activeSubagents: [], leadCodePolicy: policy, ...gateStatePatch };
+      } else if (directive === 'deactivate') {
+        orchState = writeOrchestratorState(input, { enabled: false, deactivatedAt: new Date().toISOString(), ...gateStatePatch }, orchOptions) || { enabled: false, activeSubagents: [], ...gateStatePatch };
+      } else if (!orchState.enabled) {
+        const historyCandidates = [...(input.compacted_user_requests || []), ...(captured.nativeView?.humanMessages || [])];
+        if (historyCandidates.length && inferOrchestratorFromHistory(historyCandidates, { env: orchEnv })) {
+          const policy = policyDirective !== 'none' ? policyDirective : inferLeadCodePolicyFromHistory(historyCandidates, { env: orchEnv });
+          orchState = writeOrchestratorState(input, { enabled: true, leadCodePolicy: policy, activatedAt: new Date().toISOString(), lastCompactId: input.native_compact_id || null, ...gateStatePatch }, orchOptions) || { enabled: true, activeSubagents: [], leadCodePolicy: policy, ...gateStatePatch };
+        } else if (humanPrompt || peCfg.plainEnglishAlways || captureControl.action !== 'none' || captureControl.nextState.active || symptomReport !== Boolean(orchState.lastSymptomReported) || nextCodeRequested !== Boolean(orchState.lastCodeRequested) || orchState.founderGate?.pending || orchState.captureMode?.active) {
+          orchState = writeOrchestratorState(input, gateStatePatch, orchOptions) || { ...orchState, ...gateStatePatch };
+        }
+      } else {
+        const nextPolicy = policyDirective !== 'none' ? policyDirective : orchState.leadCodePolicy;
+        orchState = writeOrchestratorState(input, { ...(policyDirective !== 'none' ? { leadCodePolicy: nextPolicy } : {}), ...gateStatePatch }, orchOptions) || { ...orchState, leadCodePolicy: nextPolicy, ...gateStatePatch };
+      }
+
+      const plainEnglishEnabled = typeof options.enabled === 'boolean' ? options.enabled : Boolean(orchState.enabled);
+      const plainTail = !worker && !nextCodeRequested
+        && Boolean(plainEnglishEnabled || peCfg.plainEnglishAlways || pendingCorrection || captureControl.nextState.active)
+        ? renderFounderPlainEnglishTail({ correctionPending: pendingCorrection, captureState: captureControl.nextState, orchestratorEnabled: Boolean(orchState.enabled) })
+        : '';
+
+      if (orchState.enabled) {
+        const state = readContinuity(input, options);
+        const compactedNow = Boolean(input.native_compact_id && input.native_compact_id !== orchState.lastCompactId);
+        const restore = needsCompactRestore(state) || compactedNow;
+        const deliverFull = directive === 'activate' || restore || !orchState.skillDelivered || needsCompactRestore(state);
+        let leadPulse = '';
+        try { leadPulse = renderLeadPulse({ projectRoot, lastHumanAt: humanPrompt ? previousHumanAt : null }); } catch { leadPulse = ''; }
+        const fenceHint = !worker && humanPrompt ? analyzePromptFence(effectivePrompt).hint : '';
+        context = [restore ? renderContinuity(state, options) : '', projectHistory(input, state, options, { force: restore }), renderOrchestratorContext({ pluginRoot, projectRoot, full: deliverFull }), leadPulse, fenceHint, plainTail, founderIntake].filter(Boolean).join('\n\n');
+        writeOrchestratorState(input, { lastCompactId: input.native_compact_id ?? orchState.lastCompactId ?? null, skillDelivered: true }, orchOptions);
+        if (needsCompactRestore(state) && context) captureEvent({ ...input, hook_event_name: 'ContextRestored' }, { ...options, internal: true });
+        return context ? contextOutput(context) : {};
+      }
       const explicit=options.routing?.explicitSkills?.length||options.routing?.stage;
       const view=captured.nativeView,stage=derivePlanStage({nativeView:view});
       const compactPending=hasPendingCompaction(captured);
@@ -281,27 +714,137 @@ export async function handleFoundationEvent(input = {}, options = {}) {
       // Old/truncated plan metadata must not make every later greeting/status
       // pay for history and routing. A known changed stage still selects here;
       // substantive requests and tool-stage boundaries keep their normal path.
-      if(!nativeAgy&&!explicit&&!compactPending
-        &&isConversationOnly(input.prompt||input.user_prompt||input.userPrompt||''))return baseline?contextOutput(baseline):{};
+      // A bare overnight acknowledgement needs no selection. A stored request
+      // released by "go" and an active plan still use the ordinary route.
+      const nightConfirmation = !stage && captureControl.action === 'none' && isFounderLateHour(options)
+        && /^(?:go|ok(?:ay)?|y|yes|no|done)[.!?\s]*$/i.test(incomingPrompt.trim());
+      if (!nativeAgy && !explicit && !compactPending && (plainTail || !founderIntake)
+        && (nightConfirmation || isConversationOnly(incomingPrompt))) {
+        const convCtx=[baseline,plainTail,founderIntake].filter(Boolean).join('\n\n');
+        return convCtx?contextOutput(convCtx):{};
+      }
       const state = readContinuity(input, options);
       const restore = needsCompactRestore(state);
-      context = [restore?efficiencyBaseline(state):baseline,restore ? renderContinuity(state, options) : '', projectHistory(input, state, options, { force: restore }), await chooseMethods(input, state, options),completionReviewGuidance(input,state)].filter(Boolean).join('\n\n');
+      context = [restore?efficiencyBaseline(state):baseline,restore ? renderContinuity(state, options) : '', projectHistory(input, state, options, { force: restore }), await chooseMethods(input, state, options),completionReviewGuidance(input,state),plainTail,founderIntake].filter(Boolean).join('\n\n');
       if (restore && context) captureEvent({ ...input, hook_event_name: 'ContextRestored' }, { ...options, internal: true });
+    } else if (event === 'Stop') {
+      if (input.stop_hook_active === true) {
+        return nativeAgy ? { decision: 'stop' } : {};
+      }
+      if (nativeAgy) {
+        if (input.fullyIdle === false) return { decision: 'stop' };
+        if (input.terminationReason && input.terminationReason !== 'NO_TOOL_CALL') return { decision: 'stop' };
+      }
+      const peCfg = loadPlainEnglishConfig({
+        home: options.home,
+        projectRoot,
+        allowAliases: options.allowAliases,
+        plainEnglishAlways: options.plainEnglishAlways,
+        founderGateMode: options.founderGateMode,
+      });
+      const worker = isWorkerInvocation(input, orchState, orchEnv);
+      const assistantText = typeof input.last_assistant_message === 'string'
+        ? input.last_assistant_message
+        : (typeof input.assistant_message === 'string' ? input.assistant_message : '');
+      const state = readContinuity(input, options);
+      const lastHumanMsg = Array.isArray(state?.messages) ? state.messages.at(-1) : null;
+      const latestPrompt = (typeof input.lastUserInput === 'string' && input.lastUserInput.trim())
+        ? input.lastUserInput
+        : (lastHumanMsg?.text || '');
+      const enabled = typeof options.enabled === 'boolean' ? options.enabled : Boolean(orchState.enabled);
+
+      const gateResult = inspectFounderOutput(assistantText, {
+        latestPrompt,
+        prevCodeRequested: Boolean(orchState.lastCodeRequested),
+        isWorker: worker,
+        enabled,
+        plainEnglishAlways: peCfg.plainEnglishAlways,
+        allowAliases: [...peCfg.allowAliases],
+        founderGateMode: peCfg.founderGateMode,
+        home: options.home,
+        projectRoot,
+        env: orchEnv,
+      });
+
+      const promptId = input.source_message_id ?? lastHumanMsg?.sourceMessageId ?? '';
+      const turnKeySeed = promptId ? `id:${promptId}` : `p:${latestPrompt}`;
+      const turnKey = createHash('sha256').update(turnKeySeed).digest('hex').slice(0, 16);
+
+      if (!gateResult.bypassed && !gateResult.ok) {
+        if (peCfg.founderGateMode === 'continue'
+          && gateResult.severity === 'severe'
+          && orchState.lastGateAttemptedTurnKey !== turnKey) {
+          writeOrchestratorState(input, {
+            lastGateAttemptedTurnKey: turnKey,
+            founderGate: null,
+          }, orchOptions);
+          const reason = `In plain English: ${buildFounderCorrectionLine(gateResult)}`;
+          return nativeAgy ? { decision: 'continue', reason } : { decision: 'block', reason };
+        }
+        writeOrchestratorState(input, {
+          founderGate: {
+            pending: true,
+            codes: gateResult.codes,
+            severity: gateResult.severity,
+            turnKey,
+            recordedAt: new Date().toISOString(),
+          },
+        }, orchOptions);
+      }
+
+      if (enabled && !worker) {
+        const trackerCheck = checkTrackerComplianceOnStop({ projectRoot, orchState, assistantText, turnKey });
+        if (!trackerCheck.ok) {
+          writeOrchestratorState(input, { lastTrackerGateTurnKey: turnKey }, orchOptions);
+          return nativeAgy ? { decision: 'continue', reason: trackerCheck.reason } : { decision: 'block', reason: trackerCheck.reason };
+        }
+      }
+      return nativeAgy ? { decision: 'stop' } : {};
     } else if (event === 'PreToolUse' && hasPendingCompaction(captured)) {
       const state = readContinuity(input, options);
       if (needsCompactRestore(state)) {
         const claim = claimCompactRestore(state);
         if (!claim) return {};
         try {
-          const changedStage=nativeAgy?'':await refreshPlanMethods(input,state,options);
-          context = [efficiencyBaseline(state),renderContinuity(state, options), projectHistory(input, state, options, { force: true }), changedStage||await restoreMethods(input, state, options),completionReviewGuidance(input,state)].filter(Boolean).join('\n\n');
-          if (context) captureEvent({ ...input, hook_event_name: 'ContextRestored' }, { ...options, internal: true });
-          else claim.release();
+          if (orchState.enabled) {
+            context = [renderOrchestratorContext({ pluginRoot, projectRoot, full: true }), renderContinuity(state, options), projectHistory(input, state, options, { force: true })].filter(Boolean).join('\n\n');
+          } else {
+            const changedStage=nativeAgy?'':await refreshPlanMethods(input,state,options);
+            context = [efficiencyBaseline(state),renderContinuity(state, options), projectHistory(input, state, options, { force: true }), changedStage||await restoreMethods(input, state, options),completionReviewGuidance(input,state)].filter(Boolean).join('\n\n');
+          }
+          if (context) {
+            if (orchState.enabled) writeOrchestratorState(input, { skillDelivered: true }, orchOptions);
+            captureEvent({ ...input, hook_event_name: 'ContextRestored' }, { ...options, internal: true });
+          } else claim.release();
         } catch (error) { claim.release(); throw error; }
       }
     } else if(event==='SubagentStart'){
       context=efficiencyBaseline(readContinuity(input,options),{workerKey:captured.event.agent?.key||captured.event.agent?.id});
+    } else if (event === 'PostToolUse' && orchState.enabled && !isWorkerInvocation(input, orchState, orchEnv)) {
+      const toolName = String(input.tool_name || input.toolName || input.toolCall?.name || '');
+      const shellCmd = String(input.tool_input?.cmd || input.tool_input?.command || input.tool_input?.CommandLine || input.toolCall?.args?.CommandLine || input.toolCall?.args?.command || '');
+      const isDelegation = /^(?:invoke_subagent|swarm|Agent|Task)$/i.test(toolName)
+        || /\bbgz\.mjs["']?\s+(?:order|dispatch)\b/i.test(shellCmd);
+      const isWriteOrBoard = /^(?:Write|Edit|MultiEdit|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content|apply_patch)$/i.test(toolName)
+        || /\b(?:git\s+(?:commit|merge)|bgz\.mjs["']?\s+(?:board|verify-gates))\b/i.test(shellCmd);
+      const statePatch = {};
+      if (isDelegation || isWriteOrBoard) {
+        statePatch.workObservedThisTurn = true;
+        statePatch.lastWorkAt = new Date().toISOString();
+        try { autoRefreshTrackerOnEvent(projectRoot); } catch { /* fail-open */ }
+      }
+      if (isDelegation) {
+        statePatch.turnDelegated = true;
+      } else {
+        const nextCount = (orchState.turnToolCount || 0) + 1;
+        statePatch.turnToolCount = nextCount;
+        if ((nextCount === 8 || (nextCount > 8 && nextCount % 6 === 0)) && !orchState.turnDelegated) {
+          context = `[Orchestrator responsiveness guard: You have run ${nextCount} tool calls this turn without delegating. Hand code inspection or building to a specialist worker and reply briefly to the founder now.]`;
+        }
+      }
+      writeOrchestratorState(input, statePatch, orchOptions);
     } else if(!nativeAgy&&['PreToolUse','PostToolUse','PostToolUseFailure'].includes(event)){
+      if (orchState.enabled) return {};
       const stage=derivePlanStage({nativeView:captured.nativeView});
       if(stage&&captured.nativeView.selection?.stage!==stage.stage)context=await refreshPlanMethods(input,readContinuity(input,options),options);
       else if(!stage&&describeToolActivity(input))context=await refreshActivityMethods(input,readContinuity(input,options),options);
@@ -309,6 +852,7 @@ export async function handleFoundationEvent(input = {}, options = {}) {
     }
     return context ? contextOutput(context) : {};
   } catch {
+    if (event === 'Stop') return nativeAgy ? { decision: 'stop' } : {};
     // Storage and routing failures never block a reply, compaction, or normal tool use.
     return event === 'SessionStart' ? contextOutput('BGZFLOW continuity storage is unavailable for this session. Recover important decisions from the original conversation before relying on a summary.') : {};
   }

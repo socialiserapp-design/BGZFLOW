@@ -1,6 +1,12 @@
 // Known native composer-suggestion envelope. Ordinary quoted discussion is not
 // matched: both the exact leading disclaimer and its composer explanation are
 // required. Old immutable records are classified at read time as well.
+const AUTOMATED_PROMPT_PREFIXES = ['<task-notification>', '[SYSTEM NOTIFICATION', '<side-sessions-event>', '<ci-monitor-event>', '<system-reminder>'];
+export function isAutomatedPrompt(value) {
+  if (typeof value !== 'string') return false;
+  const text = value.trim();
+  return AUTOMATED_PROMPT_PREFIXES.some(prefix => text.startsWith(prefix));
+}
 const disclaimer = 'This is an app-generated request for a suggested next user message. The user did not write this message.';
 export function isAppGeneratedSuggestion(value) {
   const message = typeof value === 'string' ? value : value?.message ?? value?.prompt ?? value?.user_prompt ?? value?.userPrompt;

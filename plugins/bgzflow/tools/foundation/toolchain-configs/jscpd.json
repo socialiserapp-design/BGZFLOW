@@ -1,0 +1,7 @@
+{
+  "minTokens": 50,
+  "reporters": ["json"],
+  "silent": true,
+  "absolute": false,
+  "gitignore": true
+}

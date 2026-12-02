@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0 — Self-Sovereign CoT-Proxy LoRA Flywheel, Zero-Trust Eval Sandbox & 7 Specialist Agents
+
+- **Two-Speed Self-Improvement & CoT-Proxy Multi-Turn LoRA Pipeline (`tools/foundation/cot-proxy-pipeline.mjs`, `training-harvester.mjs`, `skills/local-lora-flywheel/`):** Implements `arXiv:2611.33148` empty-think cross-format transfer, external 2-sentence CoT-Proxy summaries, strict conversational-chatter stripping into a canonical executable action vocabulary, 15% out-of-domain forward-KL replay via the adapter-disable trick, 15-rule secret/PII quarantine, and strict programmatic provenance separation (`open_weight` / `human_authored` vs `closed_provider`).
+- **Zero-Trust OS/V8-Sandboxed Evaluation Harness (`tools/foundation/cot-proxy-eval.mjs`):** Executes candidate tests under Node's `--permission` model with read-only repo access, write-only temp dirs, zero child processes/workers, stripped environment, zero answer leakage, and production-patch-only RED→GREEN solvability proof.
+- **7 Isolated Specialist Agents (`agents/bgz-*.md`):** Architect, Feature Builder, Bug Surgeon, Read-Only Cross-Family Independent Reviewer, Live Verifier, Design Craftsperson, and Research Scout.
+- **Changed-Files Mutation Testing & 9-Tool Clean-Code Gate (`mutation-runner.mjs`, `verify-gates.mjs`, `quality-gate.mjs`, `toolchain-cli.mjs`):** StrykerJS changed-files mutation runner, Biome/dependency-cruiser/knip/jscpd/secretlint/audit/tsc gates, and god-file/anti-mock enforcement.
+- **Local Open-Weight Model Cards & Jev 1.14 10-Stage Decision Routing:** Hardware-verified model cards (Flint 40B, Inkling 2 Mini 26B 512K, Qwen 3.8 125B, GLM 5.3 Flash), fenced work-order dispatch (`work-order.mjs`, `work-order-judge.mjs`), and founder jobs strip + design records (`board.mjs`, `adr.mjs`).
+
 ## 2.7.4 — native provenance and private learning
 
 Exclude recognized app-generated composer suggestions from human history, recall and routing, including older immutable records and cached views. Connect observed native failures and source-linked proposals to existing private executable-check/adoption and selective delivery. Missing owner checks leave a proposal unverified. No paid background model job, success receipt or new permission is introduced. Owner check configuration is not OS isolation against the same full-access account.

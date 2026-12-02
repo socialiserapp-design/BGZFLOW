@@ -26,6 +26,10 @@ This skill has you show commands, outputs and captured artifacts. **Redact every
 
 If the redacted output is not enough to diagnose the bug, say so and ask the user.
 
+## Phase 0: Wire Trace & Foundation Verdict
+
+Follow the reported action read-only from its entry point through the state owner to the server or storage. Count the writers of the affected state. Cite `file:line` and place the actual lines beside working reference code, or record `none found: <where searched>`. Give a `keep | untangle | replace` verdict and one reason. Only `keep` proceeds to the narrow repair loop in Phase 1. Present the verdict first when the foundation needs untangling or replacing.
+
 ## Phase 1: Build a feedback loop
 
 **This is the skill.** Everything else is mechanical. If you have a **tight** pass/fail signal for the bug (one that goes red on _this_ bug), you will find the cause; bisection, hypothesis-testing, and instrumentation all just consume it. If you don't have one, no amount of staring at code will save you.

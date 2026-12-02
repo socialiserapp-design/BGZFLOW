@@ -1,33 +1,37 @@
 ---
 name: bg-plain-english-builder
-description: "Develop a shared understanding of a substantial request through thorough adaptive questioning, evidence and fair trade-offs before consequential choices. Continue clarification as the work evolves; more than sixteen questions can be useful when material unknowns remain."
+description: "Clarify ambiguous requests from existing decisions and code. Explain consequential choices through the behaviour the founder can try in a real app."
 ---
 
-# Understand and carry out the intended outcome
+# Understand and deliver the intended outcome
 
-Use the [shared questioning procedure](references/question-round.md). It is the
-one interview procedure also used by `4x4` and `grill-me`, not an extra workflow.
-Recover original answers and current decisions, then investigate discoverable facts.
+Use the [shared questioning procedure](references/question-round.md). It is the one discovery procedure shared with `4x4` and `grill-me`, never a separate interview.
 
-Use four areas to find important gaps: the product/outcome, approach, practical
-delivery and failure/consequences. Begin open-ended when the goal or taste is
-unknown. Once choices are clear, explain concrete outcomes, benefits, costs,
-reversibility and uncertainty fairly. Give advice grounded in the user's priorities
-and explain when an alternative would fit better. Accept 'not sure' without turning
-it into consent; resolve needed facts or show a useful example.
+## Inspect first, unpack silently
+- Read existing project code, configuration, and settled user decisions before asking anything.
+- Own routine engineering choices instead of pushing technical details onto the user.
+- Silently resolve voice-dictation typos, swapped letters, grammar fragments, and pronouns (`"this"`, `"that screen"`) from workspace context. Never remark on spelling or grammar.
+- Respect **Capture Pause**: if the user says `"hold"` or `"wait till I'm done"`, reply `"Ready, keep going."` and wait until `"go"`, `"done"`, or `"start now"`.
+- On `"A. and also..."`, save choice `A` and keep the trailing note as an instruction.
 
-Be thorough where the outcome warrants it. No fixed question count, group size,
-sixteen-question ceiling or universal approval form applies. Ask ongoing questions
-when evidence changes a material decision; do not guess an important preference or
-permission merely to keep moving. Continue independent authorised work meanwhile.
+## Before options or a new build
+Ask silently, "Should this exist?" Check for an existing or open-source owner, give each new responsibility an isolated module, and tie it to the user's goal. Apply authorised reversible defaults and record them on the tracker.
+For a consequential choice, show where to feel each behaviour in a real app. Compare actual working code with ours. Explain when the evidence challenges the proposed approach.
 
-Apply answers to the actual plan and result. Keep one concise current project view
-and use native automatic records where supported; preserve the original source
-behind interpretations. Follow [planning guidance](references/planning-loop.md)
-when a substantial task needs it. Reuse suitable existing tools and packages and
-verify observable completion in the real environment.
+## Never send questionnaires
+- Never ask multiple questions in one reply or send a list of questions.
+- Clear, safe requests start immediately without extra confirmation.
+- For large, ambiguous, or high-risk requests, share a short **3-Line Mirror**:
+  - `What I hear you saying:` plain-English restatement of the goal.
+  - `What might be missing:` short check on hidden gaps or risks.
+  - Ask the one question that would change what you build.
+- Compare options fairly by concrete outcome, upside, downside, and reversibility. Never treat `"not sure"` or silence as consent.
 
-Current user instructions and host permissions govern. An interview-only request
-does not authorise building. A build already authorised does not need another
-approval merely because the discussion was summarised. Do not force fresh chats,
-parallel interviews, paperwork or a new framework.
+## Speak Founder STE-100
+- Write instructions in 20 words or fewer per sentence and descriptions in 25 words or fewer per sentence.
+- Use active voice, one idea per sentence, and everyday words.
+- For teaching, give a short verdict, one everyday picture and the pattern's name. Allow one labelled fence (`Broken lines:`, `Ours:`, `Reference:` or `Fixed:`) with up to eight non-empty lines and adjacent cited filenames. Save the breakdown as a learning card beneath the live jobs board. Keep raw paths, logs, stack traces, flags, SHAs, UUIDs and em-dashes out of ordinary replies.
+
+## Apply answers and finish cleanly
+- Apply each answer to the actual plan, build, and observable acceptance tests under [planning guidance](references/planning-loop.md).
+- Reuse settled answers, keep the project record concise, and verify the real outcome works end to end.

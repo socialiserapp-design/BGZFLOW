@@ -1,0 +1,11 @@
+{
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "none",
+      "suspicious": {
+        "noEmptyBlockStatements": "error"
+      }
+    }
+  }
+}

@@ -1,57 +1,93 @@
 ---
 name: bg-full-spectrum-audit
-description: "Challenge and audit a whole software product, feature, codebase or change: discover unmet needs and missing capabilities, question the product concept, compare better ideas and approaches, and verify the experience and technical system end to end. Use for ultimate/comprehensive reviews, product critique, completeness and better-way questions, as well as code quality."
+description: "10x Principal Engineer & Software Designer audit of a whole product, architecture, feature or change: deterministic Architecture X-Ray first (zero silent oversize exclusions, god files, build-time rewrites, shared DB writers, dead code), vertical-slice deep reading of actual unmodified code, root architectural diagnosis, clean target modular boxes, deletion test, and strangler-fig untangle plan."
 ---
 
-# Review the whole outcome
+# Full-spectrum audit (v2 — 10x Principal Engineer & Software Designer)
 
-Investigate what would make the product valuable, coherent and effective, then test what it actually delivers. Independently discover unmet needs, missing outcomes and better concepts as well as defects. The owner does not need to know or supply examples of what is missing. A comprehensive review considers every relevant quality area; it does not apply every possible test to every project or promise an absence of defects.
+Deterministic Architecture X-Ray first, deep vertical-slice code reading second, 10x engineering and product judgment third.
 
-## Establish the review
+`bgz` means `node <plugin-root>/tools/foundation/bgz.mjs`. Any provider or model can run it.
 
-Recover the original request, latest decisions, approved designs and language, intended users, supported environments and constraints. Keep user decisions separate from agent assumptions. Investigate discoverable facts yourself. Ask only for a consequential unknown that prevents a useful investigation; missing research can remain an explicit uncertainty while the review proceeds. Approved requirements establish implementation obligations, not the limit of inquiry. You may challenge the premise or recommend revisiting a decision, while preserving the owner's authority to change it.
+An audit is read-only on product code, customer data and live configuration. Writing the audit folder and report is fine. Repairs, paid runs and live changes need their own authority.
 
-Choose the requested mode:
-- **Product/codebase:** map the promised product, supported journeys, interfaces, services, data, operators and distributed work. Inspect relevant repositories, worktrees, pending changes and deployed versions within authorised access; account for approved work that is unfinished, unmerged, stranded or present only in another environment.
-- **Feature:** trace the complete journey through all participants and dependencies, from entry and setup through the persisted or external result, failure, recovery and support.
-- **Change/repair:** review the diff and its affected contracts, callers, shared state and user outcomes. Check the cause and related occurrences. Surface wider material problems without silently turning a small review into a rewrite.
+## Non-negotiables (why v1 failed and what v2 forbids)
 
-An audit is read-only with respect to product code, customer data and live configuration unless repairs or mutations are authorised. Writing the requested report is fine. Do not automatically create a gate script, alter designs, fix every sibling or launch paid work.
+1. **Zero silent exclusions on source code:** `bgz audit init` never drops owned source files as `oversize` (even a 44,000-line god file enters the ledger and is flagged as a critical god file).
+2. **Never truncate code lines:** Readers inspect full unmodified functions. Never slice lines to 140–160 characters or accept 12-word boilerplate notes.
+3. **Audit by vertical subsystem slice, not blind fragments:** `bgz audit init` builds `slices.json` (feature/app/god-file vertical slices) alongside `chunks.json`. Strong models read complete flows from UI button -> route -> service -> DB table -> deploy script -> live host.
+4. **Diagnosis and clean target architecture FIRST:** Lead with the 3–5 root architectural diseases causing 80% of bugs, the clean target boxes (one job, one front door, one writer per table), what to **delete/simplify**, and the strangler-fig move order. Mechanical env/MCP/probe inventories belong in linked appendices, never burying the diagnosis.
+5. **Anti-faking read proof:** Every verbatim code block annotated with `// path/to/file.ts:42` is mechanically verified against the real file on disk by `bgz audit validate`. Hallucinated quotes fail the gate.
 
-## Challenge the product and discover what is missing
+## Pick the size
 
-Read [product challenge](references/product-challenge.md). This is a central part of a product, codebase or feature audit, not an optional follow-up after technical checks. For a narrow change, apply it to the affected outcome and flag relevant wider concerns proportionately.
+- **Full audit** (whole product, architecture or systemic bugs): run steps 1–5 below. For a single feature, `bgz audit init --target <feature folder>` runs the same engine on that folder.
+- **Small change, repair or completion check:** no engine run. Trace the changed path to its real result, apply the [10x principal engineer lens](references/principal-engineer-lens.md), and present the 5-Line Architecture Card.
 
-Reconstruct the user's underlying job and the whole path to a useful result, including work before and after the software. Ask whether a perfectly functioning implementation would actually solve that job. Look for the wrong problem, missing actors or handoffs, unsupported assumptions, needless effort, artificial constraints, poor incentives and opportunities the current feature list conceals. Investigate the domain, existing evidence, alternatives and analogous approaches without requiring the owner to suggest them.
+## 1. Start with three questions
 
-Develop credible alternatives that change how the outcome is achieved: removal or simplification, a different workflow or concept, better defaults, integration or reuse, and an appropriate division of human and automated work. Select relevant directions rather than filling a quota. Compare the strongest alternatives fairly with the current product, using concrete scenarios and the cheapest meaningful evidence. Keep hypotheses distinguishable from observed needs. An idea earns a recommendation through its expected user benefit, supporting evidence, tradeoffs and a way to test it.
+Run `bgz audit init --target <repo> [--out <dir>]` and show the printed prompt as it is:
 
-Carry these questions through the technical investigation; implementation evidence may reveal a deeper product problem. Return a product judgement and opportunity assessment even when every technical check passes. A justified decision to retain the current approach is a useful result.
+1. Target and depth: `full`, `feature`, `architecture` or `bugs`.
+2. Live host: read-only probe, or an authorised real end-to-end run with a spend cap.
+3. Worker split: which strong models read vertical slices and trace, and which different model family adversarially challenges the findings.
 
-## Build a coverage and evidence plan
+Run init again with the answers (`--depth`, `--feature`, `--scope`, `--host-mode`, `--spend-cap`, `--workers`). Carry the capability self-check (`local`, `route`, `blocked`) into the report.
 
-Read [coverage](references/coverage.md), then select the relevant [project profiles](references/project-profiles.md) and [evidence methods](references/evidence.md). Assess the applicability of every coverage family. Record important exclusions and unverified areas; use risk, uncertainty, history and cost to choose depth. Never silently omit architecture alternatives or the boundary between deterministic code and AI.
+## 2. Deterministic Scan & Architecture X-Ray
 
-Map each important promised outcome to its users/roles, entry points, states, platforms, dependencies, side effects and evidence. Also record newly discovered needs and alternative hypotheses; do not silently turn them into approved requirements. Include appropriate combinations of fresh/existing data, permission levels, offline/reconnect, concurrent use, interruption and old/new versions. Use representative cases and targeted interactions rather than an indiscriminate Cartesian product. Preserve the full intended outcome when time or access prevents some checks.
+Run:
+- `bgz audit scan --audit <dir>`
+- `bgz audit xray --audit <dir>`
 
-Identify the actual candidate and deployed instance. Prefer the current project's suitable tests, profilers, browser/device/service tools and specialist skills. Mobile Expo journeys can use [Expo testing](../bg-expo-testing/SKILL.md); it supplies evidence for selected claims, not certification of the product.
+Read `artifacts/architecture-xray.md` FIRST before launching any reader. It gives you the deterministic structural map:
+- **Critical god files** (`>= 2,000` lines) and **god files** (`>= 600` lines) with routes, DB tables written, and oversized functions (`>= 120` lines).
+- **Build-time / deploy-time source rewrites** (release scripts mutating repo code on deploy so repo ≠ live).
+- **Shared database table write conflicts** (multiple modules mutating the same table behind each other's back).
+- **Duplicate HTTP routes & duplicate engines** (Chromium, FFmpeg, queues, renderers).
+- **Dead / unimported source files**.
 
-## Inspect, exercise and challenge
+Page large scanner artifacts selectively: `bgz audit page --audit <dir> --file findings.jsonl --grep <class>`.
 
-Use [the task-specific quality assessment](../bg-outcome-evals/references/product-quality.md) for actual outputs and experience. Reconcile visible promises with real data; inspect source content rather than trusting its labels. Distinguish required failures, missing evidence, consequential user choices and advisory improvements. Feed authorised repairs back to the existing builder and verify the affected result.
+## 3. Deep Read: Vertical Slices + Full Coverage
 
-Check implementation and real behaviour. Follow a user's action to its saved, delivered, billed or otherwise useful result, including what the recipient or next actor must do. Compare the rendered product with the owner's approved design and words; separately assess its effectiveness and worthwhile alternatives. Measure relevant speed, resource use and cost under stated conditions; do not infer them from code or animation.
+Follow [the 10x principal engineer lens](references/principal-engineer-lens.md) and [the map-reduce protocol](references/map-reduce-protocol.md):
 
-Test important failures and recovery in an authorised test environment. Reconcile an uncertain external operation through its original identity before retrying; a timeout does not prove it failed. Preserve original failures. Test the tests with known-good and deliberately wrong cases where practical; green tests, coverage percentages and screenshots can all miss the actual outcome.
+- **Core subsystems & god files** (`slices.json`, top god files, deploy scripts, billing/auth/core journeys): assign to **strong models** reading whole unmodified files/functions across the vertical slice (UI -> API -> service -> DB -> deploy -> host). Never delegate core architectural diagnosis to tiny models reading truncated lines.
+- **Bulk peripheral coverage** (`chunks.json`): every ledger file still gets accounted for via `bgz audit log-chunk` with real, specific, code-grounded notes (>=36 characters, no boilerplate).
+- `bgz audit coverage --audit <dir>` must print `COVERAGE COMPLETE`.
 
-Use the [source map](references/sources.md) to select authoritative domain guidance and current alternatives. For each substantial alternative compare the current approach, a focused improvement and a credible replacement on the same required outcomes, compatibility, reliability, total cost, maintenance and migration/reversal effort. Explain when keeping the current design is best supported. Research does not grant permission to redesign or add product policy.
+## 4. Reduce: 10x Synthesis, Adversarial Challenge & Host Proof
 
-Choose one reviewer or independent specialists according to scope and real capacity. Assign complete journeys or distinct questions with their dependencies, not isolated folders that hide boundary failures. Where independent review is required, give a fresh checker the original request, candidate and raw evidence using the [review brief](references/report.md). Avoid leading it toward the builder's diagnosis. Do not hardcode a provider, model, reviewer count or voting threshold.
+- `bgz audit triage --audit <dir>` folds logged findings into `triage.md` / `triage.json`.
+- **Synthesise like a 10x Principal Engineer & Software Designer:**
+  1. Name the **3–5 root architectural diseases** (god files, shared table writers, build-time rewrites, shallow pass-through wrappers, wrong abstractions, unasked rules).
+  2. Design the **Target Modular Architecture** (deep modules with small interfaces, one authoritative writer per DB table, explicit deletion/simplification list).
+  3. Trace every key user journey **button-to-host** (UI -> route -> service -> deploy -> live host) with real `file:line` chains and short verbatim code blocks (`// path/to/file.ts:line`).
+  4. Apply [product challenge](references/product-challenge.md): would a flawless build of this design still miss the user's real goal or lag best-in-class peers?
+- **Adversarial verification:** a fresh model from a different family challenges the leading findings directly against raw source files and `artifacts/`, never from the draft report.
+- **Live host proof:** follow [live-host probes](references/live-host-probes.md). Never certify from local or mocked runs.
 
-## Report and act within authority
+## 5. Report and Mechanical Gate
 
-Use [the report contract](references/report.md). Separate confirmed defects, supported concerns, unverified claims, agreed omissions, worthwhile opportunities and owner decisions. Give a reproduction or concrete scenario, evidence, consequence and next action. Apply the existing [impact ratings](../interrogate/references/impact-ratings.md); unknown frequency stays unknown. Scores and reviewer agreement are not proof.
+Write the report to [the report contract](references/report-contract.md), then run:
+`bgz audit validate --audit <dir> --report <file>`
 
-Return an intelligible picture of whether the product solves a worthwhile problem well, what works, what is missing, what should change and why, what remains untested, and the smallest questions that need the owner. Include strengths and justified decisions to retain. Distinguish technical correctness, usefulness, usability and viability: evidence for one does not establish the others. Every claim of completion must stay within observed scope.
+Fix every rejection until it passes. The gate mechanically enforces:
+- `## Root Architectural Diagnosis` (accounting for every critical god file, build-time patch, and top shared-table write conflict)
+- `## Target Modular Architecture` (including an explicit **what to delete/simplify** verdict)
+- `## Button-to-host execution trace`, `## Dead-wire & unused-capability sweep`, `## Duplicate-engine & coupling map`, `## Real-host runtime capability probe`, `## Recommendations`, `## Falsification / Counter-Evidence`, `## Swarm-ready root-cause batches`
+- 100% coverage, exact fingerprint, valid `file:line` citations, **verified verbatim code quotes** (no fabricated blocks), four evidence tags (`[Observed]`, `[Source-backed]`, `[Inference]`, `[Unverified]`), and non-overlapping parallel wave scopes.
 
-Feed findings and evidence into [the existing release checker](../bg-check-it-before-release/SKILL.md) when release is in scope. Follow the project's release depth, authority and review limits. This method creates no additional release gate, mandatory second review, customer restriction or automatic repair campaign. Recheck changed behaviour after authorised repairs and retain the original evidence.
+Hand the founder the **1-page Diagnosis & Target Blueprint first** (root diseases, clean target boxes, move order, what to delete) and keep detailed inventories in linked appendices.
+
+## Read only when needed
+
+| Reference | When |
+|---|---|
+| [principal engineer lens](references/principal-engineer-lens.md) | judging architecture, deep modules, deletion test, and strangler moves |
+| [map-reduce protocol](references/map-reduce-protocol.md) | running vertical-slice and chunk readers |
+| [report contract](references/report-contract.md) | writing or repairing the validated report |
+| [live-host probes](references/live-host-probes.md) | proving runtime dependencies and real output |
+| [product challenge](references/product-challenge.md) | product, UX, commercial, and better-way judgment |
+| [coverage families](references/coverage.md) | checking security, data, concurrency, reliability, AI, and accessibility |

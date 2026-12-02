@@ -21,19 +21,20 @@ export function completionReviewContext(input={}) {
   return 'Recognised edit returned without a reported error; review guidance only, not proof of a change or result.';
 }
 
-/** Deliver once per substantive request and native context generation. AGY context is ephemeral. */
+/** Deliver this short reminder once per context after an edit. */
+export function completionReviewText() {
+  const audit=fileURLToPath(new URL('../../skills/bg-full-spectrum-audit/SKILL.md',import.meta.url));
+  return `BGZFLOW completion review: before you report this work complete, check the real result on the surface the user will use, and keep built, delivered and used apart. For a software feature or repair read ${audit} and apply the scope that fits. This reminder is not proof that a review happened.`;
+}
+
+/** Deliver once per context and native context generation. AGY context is ephemeral. */
 export function completionReviewGuidance(input,state) {
   const request=latestWorkRequest(state);
   if(!request)return '';
   const start=state.events.findIndex(event=>event.id===request.id);
-  // If the source request aged out of this bounded event view, retain eligible later activity.
   const relevant=state.events.slice(start<0?0:start+1).some(event=>event.activity?.completionReview);
   if(!relevant)return '';
   const claim=historyDelivery(state,{ephemeral:Boolean(input.conversationId)});
-  if(!claim(`completion-review:${request.id}`))return '';
-  const audit=fileURLToPath(new URL('../../skills/bg-full-spectrum-audit/SKILL.md',import.meta.url));
-  const expo=fileURLToPath(new URL('../../skills/bg-expo-testing/SKILL.md',import.meta.url));
-  const integration=fileURLToPath(new URL('../../skills/bg-finish-the-whole-job/references/integration-and-real-use.md',import.meta.url));
-  const quality=fileURLToPath(new URL('../../skills/bg-outcome-evals/references/product-quality.md',import.meta.url));
-  return `BGZFLOW completion review\nAssess actual product/output quality using ${quality}, including current external benchmarks, visible promises versus real data, content meaning, usability and engineering. Discover missing criteria without waiting for the user to ask. Return confirmed failures of required outcomes to the existing builder; missing evidence stays unverified and consequential unknown choices need the user before dependent work. A score or successful code check is insufficient.\nBefore reporting a software feature or repair complete, read ${audit} and apply its appropriate scope automatically. The main agent chooses scope from the actual request: feature journey and its wider effects; repair cause, callers and regressions; whole product/codebase when requested or a demonstrated wider issue requires it. Reuse applicable evidence and recheck changed behaviour. For other work, verify the requested result proportionately. This reminder is not evidence that a review happened.\nFor usable slices and worker handbacks, follow ${integration}. The lead owns integration, authorised installation and real-use checks on the user's required surface. Tie evidence to the same candidate and running artifact. Keep built, delivered and used successfully distinct; a test count, HTTP response or worker report cannot prove the whole app works. Advance ready work and its existing record without waiting for unrelated workers.\nExpo testing is a separate optional capability: read ${expo} only when relevant. Use an existing configured workflow within account, test-data and spending authority; otherwise report the missing coverage and continue other checks. Neither skill requires the other. Do not start a cloud run, add a release gate or infer new authority from this reminder.`;
+  if(!claim('completion-review'))return '';
+  return completionReviewText();
 }

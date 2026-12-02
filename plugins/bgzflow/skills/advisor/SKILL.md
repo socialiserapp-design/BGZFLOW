@@ -25,6 +25,12 @@ or replace the user's decisions.
   subject. If neither subject nor scope is clear, ask the smallest useful question.
 - If the user explicitly requests continuing advice, agree the useful checkpoints
   and scope once. There is no default consult before every stage or final reply.
+- **Bounded exception (Round-2 Circuit Breaker):** When a job trips BGZFLOW's
+  mechanical Round-2 Circuit Breaker (blocked from entering Round 3+ of build
+  or review), run **one** bounded read-only Stuck-Loop Triage consult alongside
+  `bg-egm-coarchitect` to answer one question: *is the underlying design flawed,
+  or is the reviewer blocking on non-essential nitpicks?* Do not repeat or
+  chain consults.
 - `/advisor off` ends future consultation in this conversation.
   `/advisor status` reports only what this conversation actually established.
 
