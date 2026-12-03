@@ -9,6 +9,8 @@ import { lintOrchestratorBoard } from '../tools/foundation/orchestrator-linter.m
 import { resolveGitRoot, loadArchitectureContract, checkArchitecturePath, runFastEditQualityCheck, DEFAULT_MAX_FILE_LINES } from '../tools/foundation/quality-gate.mjs';
 import { isGeneratedOrVendoredPath } from '../tools/foundation/standard-checks.mjs';
 import { LOOP_GUARD_MARK, createLoopGuard, isGuardRecoveryCommand, isLoopGuardEnabled, loadGuardState, loopGuardClearHint, loopGuardStatePath, saveGuardState } from '../tools/foundation/loop-guard.mjs';
+import { readLedgerSessionKey, recordObservedRead, recordObservedExecution, verifyReadBeforeEdit, extractReadTargets, loadReadLedger } from './lib/read-ledger.mjs';
+import { findOneHopBlastRadius, renderBlastRadiusHint } from '../tools/foundation/ast-blast-radius.mjs';
 
 const within = (root, file) => { const r=path.relative(root,file); return r==='' || (r!=='..'&&!r.startsWith(`..${path.sep}`)&&!path.isAbsolute(r)); };
 function canonical(file) {
@@ -140,6 +142,8 @@ function isRecoveryCall(tool,args) {
 export function inspectLoopGuard(event,input,tool,args,{env=process.env,loopGuardDir,loopGuardConfig}={}) {
   try {
     if(!LOOP_EVENTS.has(event)||!tool||!isLoopGuardEnabled({env,configPath:loopGuardConfig})||isRecoveryCall(tool,args)) return null;
+    const hasSession = Boolean(input.session_id??input.sessionId??input.conversationId);
+    if(!hasSession && !loopGuardDir) return null;
     const file=loopGuardStatePath(loopGuardKey(input),{dir:loopGuardDir});
     const guard=createLoopGuard({state:loadGuardState(file).state,model:input.model});
     const call={tool,args:args??{}};
@@ -207,6 +211,19 @@ export function inspectMechanicalSafety(input={}, {env=process.env,check=spawnSy
         const godBlock = checkGodFileGrowth(action, input.cwd, env);
         if(godBlock) return deny(godBlock);
       }
+      const sessionKey = readLedgerSessionKey(input);
+      const enforceRead = Boolean(sessionKey && env.BGZFLOW_READ_BEFORE_EDIT !== '0' && !extra.skipReadBeforeEdit);
+      if(enforceRead && GOD_FILE_CODE_EXT.test(file) && fs.existsSync(target) && fs.statSync(target).isFile()) {
+        const readCheck = verifyReadBeforeEdit(sessionKey, target, { cwd: input.cwd, env });
+        if(!readCheck.ok) {
+          let blast = '';
+          try {
+            const radius = findOneHopBlastRadius(target, { rootDir: resolveGitRoot(path.dirname(target)) || input.cwd || process.cwd() });
+            blast = renderBlastRadiusHint(radius);
+          } catch { /* fail-open */ }
+          return deny(blast ? `${readCheck.message} ${blast}` : readCheck.message);
+        }
+      }
     }
   }
   if(event==='PreToolUse') {
@@ -214,8 +231,40 @@ export function inspectMechanicalSafety(input={}, {env=process.env,check=spawnSy
     if(orch.hookSpecificOutput?.permissionDecision==='deny')return orch;
     return withLoopGuard(event,input,tool,args,extra,env,null);
   }
+  if(event==='PostToolUse') {
+    const sessionKey = readLedgerSessionKey(input);
+    if(sessionKey) {
+      const readTargets = extractReadTargets(tool, args);
+      if(readTargets && readTargets.length) {
+        for(const rt of readTargets) {
+          recordObservedRead(sessionKey, { ...rt, cwd: input.cwd, toolName: tool, env });
+        }
+      } else if(/(?:^|[.:]|__)(?:Bash|Shell|PowerShell|exec_command|run_command)$/i.test(tool)) {
+        const resp = input.tool_response ?? input.toolResponse ?? {};
+        const exitCode = Number.isInteger(resp?.exit_code ?? resp?.exitCode ?? input.exit_code)
+          ? (resp?.exit_code ?? resp?.exitCode ?? input.exit_code) : 0;
+        recordObservedExecution(sessionKey, {
+          command: String(args?.command ?? args?.cmd ?? args?.CommandLine ?? ''),
+          exitCode,
+          toolName: tool,
+          isEdit: false,
+          env,
+        });
+      }
+    }
+  }
   let fileResult=null;
   if(event==='PostToolUse' && (actions || extra.actions)) {
+    const sessionKey = readLedgerSessionKey(input);
+    const allActionsList = actions || extra.actions || [];
+    if(sessionKey) {
+      for(const act of allActionsList) {
+        if(act?.savedPath) {
+          recordObservedRead(sessionKey, { filePath: act.savedPath, cwd: input.cwd, toolName: tool, env });
+          recordObservedExecution(sessionKey, { toolName: tool, isEdit: true, filePath: act.savedPath, exitCode: 0, env });
+        }
+      }
+    }
     const syntaxProblems=new Set();
     const qualityProblems=new Set();
     const orchProblems=new Set();

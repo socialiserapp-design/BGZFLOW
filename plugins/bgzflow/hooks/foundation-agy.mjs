@@ -52,9 +52,10 @@ export function mapAgyInput(raw={},event='') {
   const a=call.args||call.arguments||{};
   const name=String(call.name||'').toLowerCase();
   const base={...raw,hook_event_name:event||raw.hook_event_name||raw.hookEventName,session_id:raw.conversationId,cwd:a.Cwd||raw.workspacePaths?.[0]};
+  if(['read_file','view_file','view_file_outline','view_code_item','read'].includes(name))return {...base,tool_name:'Read',tool_input:{file_path:a.Path??a.AbsolutePath??a.TargetFile??a.file_path??'',StartLine:a.StartLine,EndLine:a.EndLine,symbol:a.NodePaths?.[0]??a.symbol}};
   if(['run_command','bash','shell'].includes(name))return {...base,tool_name:'Bash',tool_input:{cmd:a.CommandLine??a.command??a.cmd??''}};
   if(['write_to_file','write_file','write'].includes(name))return {...base,tool_name:'Write',tool_input:{file_path:a.Path??a.TargetFile??a.file_path,content:a.CodeContent??a.Content??a.content??''}};
-  if(['edit_file','replace_file_content','multi_replace_file_content','edit','multiedit'].includes(name))return {...base,tool_name:'Edit',tool_input:{file_path:a.Path??a.TargetFile??a.file_path,new_string:a.Replacement??a.ReplacementContent??a.new_string??a.ReplacementChunks?.map(c=>c.ReplacementContent||'').join('\n')??''}};
+  if(['edit_file','replace_file_content','multi_replace_file_content','edit','multiedit'].includes(name))return {...base,tool_name:'Edit',tool_input:{file_path:a.Path??a.TargetFile??a.file_path,old_string:a.Target??a.TargetContent??a.old_string??a.ReplacementChunks?.map(c=>c.TargetContent||'').join('\n')??'',new_string:a.Replacement??a.ReplacementContent??a.new_string??a.ReplacementChunks?.map(c=>c.ReplacementContent||'').join('\n')??''}};
   return base;
 }
 export async function handleAgyFoundation(raw,event,options={}) {

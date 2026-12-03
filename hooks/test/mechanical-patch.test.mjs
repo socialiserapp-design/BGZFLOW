@@ -77,5 +77,7 @@ test('unrecognized patch forms cannot bypass an activated boundary, without crea
   denied(inspectMechanicalSafety(pre({input:'not a supported native patch'}),{env:f.env}));
   assert.deepEqual(inspectMechanicalSafety(pre({input:'not a supported native patch'}),{env:{}}),{});
   assert.deepEqual(inspectMechanicalSafety({hook_event_name:'Stop'}),{});
-  assert.deepEqual(inspectMechanicalSafety({...pre(patch(['*** Add File: x.js','+x'])),hook_event_name:'PostToolUseFailure'}),{});
+  const failedRes=inspectMechanicalSafety({...pre(patch(['*** Add File: x.js','+x'])),hook_event_name:'PostToolUseFailure'});
+  assert.equal(failedRes.hookSpecificOutput?.permissionDecision,undefined);
+  assert.doesNotMatch(failedRes.hookSpecificOutput?.additionalContext||'',/syntax/i);
 });

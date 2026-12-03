@@ -1,4 +1,4 @@
-# BGZFLOW 3.0.0
+# BGZFLOW 3.1.0
 
 Multi-provider AI orchestration, System One decision routing (Jev 1.14), 7 specialist agents, zero-trust eval sandbox, and a Two-Speed Cloud + Local CoT-Proxy LoRA Self-Improvement Flywheel.
 

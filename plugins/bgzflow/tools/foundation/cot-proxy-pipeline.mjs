@@ -21,6 +21,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { withOwnedLock } from '../../hooks/lib/owned-path.mjs';
+import { classifySourceEligibility, OPEN_WEIGHT_MODEL_RE, CLOSED_PROVIDER_MODEL_RE } from './training-governance.mjs';
+export { classifySourceEligibility };
 import {
   resolveTrainingDataDir,
   sanitizeMetadataText,
@@ -35,52 +37,6 @@ const PLACEHOLDER_SUMMARY_RE = /^(?:n\/a|none|null|empty|no summary|not availabl
 const LIST_MARKER_RE = /(?:^|\n)\s*(?:[-*•]|\d+\.)\s+/;
 const CODE_FENCE_RE = /```/;
 const CONTROL_TAG_RE = /<\/?(?:think|summary|thought|im_start|im_end|tool_call|tool_response|channel)\b[^>]*>|<\|[^|]+\|>/i;
-
-// Exact word/prefix boundaries so 'closed-billing-model' NEVER matches 'ling'!
-const OPEN_WEIGHT_MODEL_RE = /(?:^|[/:\s_-])(?:inkling|inkblot|flint|qwen[\d.]*|glm-[\d.]*|deepseek|hy4|ling-[\d.]*|minimax|llama-[\d.]*|mistral|devstral|mixtral|gemma|phi-[\d.]*|yi-[\d.]*)(?:$|[/:\s_.-])/i;
-const CLOSED_PROVIDER_MODEL_RE = /(?:^|[/:\s_-])(?:gpt-[\d.]*|o1|o3|o4|astra|sol|luna|codex|claude|sonnet|opus|haiku|fable|gemini|neon|carbon|argon|grok)(?:$|[/:\s_.-])/i;
-
-/**
- * Strict, model-agnostic provenance & authority classification.
- * Keeps producer identity, private R&D archive visibility, and commercial/shared export eligibility distinct.
- */
-export function classifySourceEligibility(modelName = '', { humanAuthored = false } = {}) {
-  const m = String(modelName || '').trim();
-  if (humanAuthored) {
-    return {
-      sourceClass: 'human_authored',
-      producerModel: m || 'human',
-      privateResearchEligible: true,
-      sharedOrCommercialExportEligible: true,
-      skillRsiEligible: true,
-    };
-  }
-  if (CLOSED_PROVIDER_MODEL_RE.test(m)) {
-    return {
-      sourceClass: 'closed_provider',
-      producerModel: m,
-      privateResearchEligible: true, // private eval/task extraction & user-governed local R&D audit
-      sharedOrCommercialExportEligible: false, // NEVER auto-exported into commercial Lucian or public weights
-      skillRsiEligible: true,
-    };
-  }
-  if (OPEN_WEIGHT_MODEL_RE.test(m)) {
-    return {
-      sourceClass: 'open_weight',
-      producerModel: m,
-      privateResearchEligible: true,
-      sharedOrCommercialExportEligible: true,
-      skillRsiEligible: true,
-    };
-  }
-  return {
-    sourceClass: 'unknown_provider',
-    producerModel: m || 'unknown',
-    privateResearchEligible: true,
-    sharedOrCommercialExportEligible: false,
-    skillRsiEligible: true,
-  };
-}
 
 /**
  * Exact arXiv:2611.33148 Appendix A acceptance filter for open-teacher summaries.

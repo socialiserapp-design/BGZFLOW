@@ -21,16 +21,15 @@ function fixture(t){
 const context=result=>result.hookSpecificOutput?.additionalContext||'';
 const edit={hook_event_name:'PostToolUse',tool_name:'Edit',tool_input:{file_path:'src/export.js',old_string:'bad',new_string:'fixed'},tool_response:{changed:true}};
 
-test('successful edit delivers scope choice and independent conditional Expo guidance with no selector call',async t=>{
+test('successful edit delivers concise completion review guidance with no selector call',async t=>{
   const f=fixture(t);
   await f.send({hook_event_name:'UserPromptSubmit',prompt:'Fix the backend export corruption.'});
   const text=context(await f.send(edit));
   assert.match(text,/BGZFLOW completion review/);
-  assert.match(text,/main agent chooses scope/);
-  assert.match(text,/repair cause, callers and regressions/);
-  assert.match(text,/Neither skill requires the other/);
-  assert.match(text,/spending authority/);
-  assert.match(text,/not evidence that a review happened/);
+  assert.match(text,/bg-full-spectrum-audit/);
+  assert.match(text,/built, delivered and used/);
+  assert.match(text,/not proof that a review happened/);
+  assert.ok(text.length<450,`expected concise <450 char reminder, got ${text.length}`);
   assert.equal(f.calls(),0);
   const events=readContinuity(f.input,f.options).events;
   assert.equal(events.filter(e=>e.event==='RouteSelected').length,0);
@@ -38,7 +37,7 @@ test('successful edit delivers scope choice and independent conditional Expo gui
   assert.equal(events.filter(e=>e.tool&&e.tool.name!=='Edit').length,0);
 });
 
-test('batch edits and duplicate results deliver once; a later substantive request gets its own reminder',async t=>{
+test('batch edits and duplicate results deliver once per context',async t=>{
   const f=fixture(t);
   await f.send({hook_event_name:'UserPromptSubmit',prompt:'Build the export feature.'});
   assert.match(context(await f.send(edit)),/completion review/);
@@ -46,7 +45,7 @@ test('batch edits and duplicate results deliver once; a later substantive reques
   assert.equal(context(await f.send({...edit,tool_input:{file_path:'other.js'}})),'');
   assert.equal(context(await f.send({hook_event_name:'UserPromptSubmit',prompt:'Thanks!'})),'');
   await f.send({hook_event_name:'UserPromptSubmit',prompt:'Repair the import feature next.'});
-  assert.match(context(await f.send(edit)),/completion review/);
+  assert.equal(context(await f.send(edit)),'');
 });
 
 test('failed, denied, no-op, proposed, read-only and ambiguous wrapper calls do not assert an edit',async t=>{

@@ -83,9 +83,15 @@ The order writer loads the worker's card from `bg-model-cards`, and `bg-small-mo
 | Putting a decision or finding to the founder | Use the evidence and decision format in section 4 |
 | Cause of a fault unknown | `diagnosing-bugs` |
 | About to say done, or to release | `principle-prove-it-works`, `bg-check-it-before-release` |
+| Growth, positioning, launch campaigns, CRO/SEO/AEO, or marketing loops | `bg-marketing-system` (`bgz-growth-marketer`) |
+| Contract, IP, OSS license, AI-distillation ToS, or GDPR/regulatory check | `bgz-legal-counsel` (Harvey-style jurisdiction-first counsel) |
 | After an interruption or compaction | `bg-continue-my-project` |
 
-Specialists (`bgz-<id>` subagents): `architect` (read-only structure/contracts), `feature-builder` (TDD + anti-slop), `bug-surgeon` (diagnose + regression lock), `design-craftsperson` (UI/UX sub-packs), `independent-reviewer` (cross-family read-only audit), `live-verifier` (browser/mobile/CLI proof + safe ship), `research-scout` (competitor/UX ground truth).
+**10x Principal Engineer Simplicity Ladder (strictly stronger than prose-only YAGNI):** Read the real code and 1-hop callers first (enforced mechanically by the Read-Before-Edit hook and AST Blast-Radius analyzer — never rely on prose alone), then stop at the first rung that holds: (1) Delete/skip if unrequested → (2) Reuse existing codebase owner → (3) Standard library → (4) Native platform feature → (5) Installed dependency → (6) One-line fix at the shared root cause → (7) Smallest deep module with a clear interface. Apply **Tier-Adaptive Harness Stripping** (`tier-harness.mjs`): give frontier models minimal FreeHand freedom backed by hard mechanical gates; give small/local workers structured fenced work orders. Always permit workers to call `escalate_defect` instead of faking a pass.
+
+Specialists (`bgz-<id>` — 15 full-company & engineering subagents):
+- **Engineering & Quality (9):** `architect` (read-only contracts/boundaries), `feature-builder` (TDD + anti-slop), `bug-surgeon` (diagnose + regression lock), `design-craftsperson` (UI/UX sub-packs), `independent-reviewer` (cross-family read-only audit), `live-verifier` (real-surface E2E + safe ship), `security-auditor` (read-only threat/RLS/payment/red-team), `ml-lora-engineer` (CoT-Proxy/Sleep-Time/Microfitting flywheel & provenance), `perf-sre` (profiling, KV-cache FinOps, durable causal safety).
+- **Company, Growth & Operations (6):** `research-scout` (6-channel ground truth), `legal-counsel` (Harvey-style jurisdiction-first contracts/IP/OSS/AI-ToS/GDPR), `growth-marketer` (positioning, launches, CRO/SEO/AEO, distribution loops), `product-operator` (ICP, pricing, funnels, competitive teardowns), `revenue-sales` (outbound/inbound playbooks, proposals, objections), `finance-ops` (unit economics, AI margin modeling, runway scenarios).
 
 ## 6. Engineering standard (standing rule, enforced)
 - Design health (connascence): prefer name and type over position, timing, value and identity; strong forms stay inside one module; derive shared lists instead of copying them. Checked by: `architect` + `whats-missing` pre-build check and review.

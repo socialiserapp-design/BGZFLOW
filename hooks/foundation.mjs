@@ -61,10 +61,11 @@ const needsCompactRestore = state => state.events.findLastIndex(item => item.eve
 function founderIntakeContext(prompt, state, options, restore = false) {
   const trace = isFounderSymptomReport(prompt) || (restore && !prompt && state.lastSymptomReported);
   const rested = new Date(options.now ?? Date.now()) - Date.parse(state.lastHumanAt) >= 2 * 3600000;
-  const hints = inspectFounderIntakeHints(prompt, {
+  const allowHints = Boolean(state?.enabled || options.localHour !== undefined || options.now !== undefined || options.timestamps !== undefined || options.founderIntake === true);
+  const hints = allowHints ? inspectFounderIntakeHints(prompt, {
     now: options.now, localHour: options.localHour,
     activeSince: rested ? undefined : state.activeStretchStartedAt, timestamps: options.timestamps,
-  });
+  }) : [];
   return [trace ? FOUNDER_TRACE_CONTEXT : '', ...hints].filter(Boolean).join('\n');
 }
 
@@ -510,7 +511,7 @@ export async function handleFoundationEvent(input = {}, options = {}) {
         return compactCtx ? contextOutput(compactCtx) : {};
       }
       const compactedNow = Boolean(input.native_compact_id && input.native_compact_id !== orchState.lastCompactId);
-      const restore = compactedNow || needsCompactRestore(state);
+      const restore = nativeAgy || compactedNow || needsCompactRestore(state);
       const changedStage=await refreshPlanMethods(input,state,options)||await refreshActivityMethods(input,state,options);
       if (restore || input.native_prompt_unavailable) {
         if (compactedNow) {
@@ -561,7 +562,7 @@ export async function handleFoundationEvent(input = {}, options = {}) {
         // Antigravity supplies invocation-scoped ephemeral context rather than
         // a documented PostCompact event. Restore bounded history only on compaction.
         const compactedNow = Boolean(input.native_compact_id && input.native_compact_id !== orchState.lastCompactId);
-        const restore = compactedNow || needsCompactRestore(previous);
+        const restore = nativeAgy || compactedNow || needsCompactRestore(previous);
         const changedStage=await refreshPlanMethods(input,previous,options)||await refreshActivityMethods(input,previous,options);
         if (restore) {
           if (compactedNow) {

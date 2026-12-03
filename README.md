@@ -1,208 +1,225 @@
 <div align="center">
 
-# BGZFLOW v3.0
+# BGZFLOW v3.1
 
-### Multi-Provider AI Orchestration, System One Decision Routing & Self-Sovereign Cloud-to-Local LoRA Compounding
+### The 10x Principal Engineer & Full-Company AI Operating System — Mechanical Anti-Skimming Hooks, 15 Specialist Agents, System One Routing & Runnable Self-Sovereign Local LoRA Compounding
 
 **Architected & Built by [Simeon Kontogeorges](https://github.com/socialiserapp-design)**
 
-[![Version: 3.0.0](https://img.shields.io/badge/release-v3.0.0-111827?style=for-the-badge)](CHANGELOG.md)
+[![CI](https://github.com/socialiserapp-design/BGZFLOW/actions/workflows/ci.yml/badge.svg)](https://github.com/socialiserapp-design/BGZFLOW/actions/workflows/ci.yml)
+[![Version: 3.1.0](https://img.shields.io/badge/release-v3.1.0-111827?style=for-the-badge)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2563EB?style=for-the-badge)](LICENSE)
 [![X: @socloapp](https://img.shields.io/badge/X-%40socloapp-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/socloapp)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Simeon%20Kontogeorges-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/simeon-konto-soclo/)
 [![GetRuthless](https://img.shields.io/badge/Abliterated%20Inference-GetRuthless.io-DC2626?style=for-the-badge)](https://getruthless.io)
 
 ![Hosts](https://img.shields.io/badge/Hosts-Codex%20%7C%20Claude%20Code%20%7C%20Gemini%20%7C%20Grok%20%7C%20Local%20Open--Weight-374151?style=flat-square)
-![Skills](https://img.shields.io/badge/Selective%20Skills-113%2B-059669?style=flat-square)
-![Agents](https://img.shields.io/badge/Specialist%20Agents-7%20Isolated%20Roles-7C3AED?style=flat-square)
-![Zero-Trust Eval](https://img.shields.io/badge/Eval%20Sandbox-Node%20--permission%20OS--Isolated-D97706?style=flat-square)
+![Skills](https://img.shields.io/badge/Selective%20Skills-114%2B-059669?style=flat-square)
+![Agents](https://img.shields.io/badge/Full--Company%20Agents-15%20Specialist%20Roles-7C3AED?style=flat-square)
+![Runnable LoRA](https://img.shields.io/badge/Local%20LoRA-Runnable%20CoT--Proxy%20%2B%20OOD%20KL-D97706?style=flat-square)
 
-> **BGZFLOW is the open-source orchestration, decision-routing, and self-improvement engine powering [Lucian](https://x.com/socloapp).**  
-> Turn every frontier subscription and local GPU you already own into one disciplined, verifiable engineering system that compounds in capability on your own hardware — shifting more work local over time and driving your cloud bill down.
+> **Get dramatically better results from the ChatGPT/Codex and Claude subscriptions you already pay for — and compound your own private local models over time.**  
+> **BGZFLOW** is the open-source orchestration, mechanical verification, and continual-learning engine powering **[Lucian](https://x.com/socloapp)** — turning stateless AI coding CLIs into a disciplined 10x engineering and company operating system that enforces code reading mechanically, prevents skimming and duplicate side-effects, and trains private LoRA adapters on your own hardware so you rely less on cloud APIs every week.
 
 </div>
 
 ---
 
-## Abstract & Core Thesis
+## Abstract & Engineering Thesis
 
-Modern AI engineering suffers from four structural failure modes:
-1. **Single-vendor lock-in & self-grading:** Paying frontier prices for routine edits, stalling when a weekly quota resets, and letting the same model family rubber-stamp its own diffs.
-2. **System Two overuse:** Burning slow, expensive frontier reasoning tokens on micro-decisions (*"Which skill applies?"*, *"Did this screenshot clip a button?"*, *"Is this diff high-risk?"*).
-3. **Mock-mirage verification:** Treating passing unit tests or model self-reports as proof that the real application works.
-4. **Static, stateless capability:** Completing thousands of verified engineering tasks across cloud and local models without ever consolidating those verified workflows into sharper skills or stronger local weights.
+Vanilla coding CLIs (Codex, Claude Code, Gemini CLI) are powerful models wrapped in thin stateless shells. In real multi-file production work, they fail in five predictable ways:
 
-**BGZFLOW v3.0** solves all four inside a zero-dependency-runtime, host-portable architecture:
-- **Multi-Provider Pure Orchestration + 7 Specialist Agents:** Separates planning, fenced work-order dispatch, cross-family independent review, and live-surface verification across **Codex, Claude Code, Gemini, Grok, and local open-weight models** (Inkling 2 Mini 26B, Flint 40B, Qwen 3.8 125B, GLM 5.3 Flash).
-- **System One Decision Layer (Jev 1.14):** Single-call speculative fan-out (`~200ms`) with Companion Nouls, full score distributions, 262K context, and multimodal bounding-box QA — with **judgments from Jev and deterministic truth tables in code**.
-- **Two-Speed Self-Improvement & Self-Sovereign Local LoRA Compounding:** Combines a **Fast Loop** (GEPA-style Skill & Harness RSI) with a **Slow Loop** (**CoT-Proxy Multi-Turn LoRA Consolidation**, `arXiv:2611.33148`) featuring **Empty-Think Cross-Format Transfer**, **External 2-Sentence Summaries**, **Pure Action Stripping**, and **15% Out-of-Domain Forward-KL Replay via the Adapter-Disable Trick** — gated by an **OS/V8-enforced Zero-Trust Eval Sandbox**.
+1. **Skimming & Prose-Rule Drift:** Telling an agent *"read the code first"* in a prompt or `AGENTS.md` only holds 4%–16% of the time under context pressure. Audits of real SWE agent sessions (`arXiv:2611.25760v2`) find **37.24%** contain unfaithful claims about edits or tests.
+2. **The Harness Cage vs. Crutch Trade-Off (`arXiv:2612.02442v1`):** Rigid step-by-step prompt scaffolds help smaller/local models, but *cage* frontier models — burning extra tokens and lowering accuracy.
+3. **Self-Certified Checks & Single-Call Risk:** Letting an agent declare *"verified"* via a boolean or retry an ambiguous timeout on a payment/deploy without causal reconciliation causes silent regressions and duplicate side-effects (`arXiv:2612.00565v1`, `arXiv:2612.01881v1`).
+4. **Engineering-Only Blind Spots:** Real founders and teams don't just write code — they need OSS/ToS/contract legal checks, growth & marketing systems, security red-teaming, product unit economics, and SRE/FinOps under one contract.
+5. **Stateless, Non-Compounding Intelligence:** Solving thousands of verified tasks across cloud and local models without harvesting authoritative, provenance-clean trajectories into sharper skills and stronger private local weights.
+
+**BGZFLOW v3.1** closes every one of these gaps with real, tested code:
+- **Mechanical Anti-Skimming Stack (`hooks/lib/read-ledger.mjs`, `ast-blast-radius.mjs`, `faith-detector.mjs`, `escalate-defect.mjs`):** Speak plain English — hooks mechanically block blind edits (`PreToolUse`), surface unread 1-hop callers (`<80ms`), verify post-edit execution receipts & `file:line` citations, and provide a sanctioned `escalate_defect` escape hatch instead of reward-hacking.
+- **10x Principal Engineer Orchestrator + 15 Full-Company Specialist Agents (`agents/`):** Embeds a 7-rung simplicity/deletion ladder backed by mechanical proofs, **Tier-Adaptive Harness Stripping** (`tier-harness.mjs`: FreeHand minimal mode for frontier models vs structured work orders for local workers), and 15 roles spanning Engineering, Harvey-style Legal Counsel, Growth Marketing (`bg-marketing-system`), Security Red-Teaming, ML/LoRA, Product, Sales, and Finance.
+- **Authoritative Governance + Runnable CoT-Proxy / Sleep-Time / Microfitting LoRA Trainer (`training-governance.mjs`, `tools/training/train_cot_proxy_lora.py`):** Eliminates self-certified booleans with tamper-evident `CheckReceipt` digests, unifies open-weight vs closed-provider provenance across every exporter, and ships a runnable PyTorch/PEFT trainer implementing empty-think masking + **Adapter-Disable 15% OOD Forward-KL Replay**.
 
 ---
 
-## 1. System Architecture: Multi-Provider Orchestration & Dual-Loop Flywheel
-
-BGZFLOW enforces strict separation of concerns. One pure orchestrator owns the brief, design records, and fenced work orders; specialist agents execute inside isolated roles; cross-family reviewers audit read-only; and real-surface verification gates every promotion.
+## 1. System Architecture: 10x Orchestrator, 15 Specialist Agents & Dual-Loop Flywheel
 
 ```mermaid
 flowchart TB
-    U["User Goal (Plain English)"] --> S1["System One Decision Layer<br/>(Jev 1.14 / GPT-5 Nano / Gemini Flash-Lite / Local)"]
-    S1 -->|"1-Call Speculative Fan-Out (~200ms)<br/>Skills + Risk Band + Worker Lane"| O["Pure Orchestrator Lead<br/>(Plans, Fences Work Orders, Tracks ADRs, Never Hacks)"]
+    U["Founder / Engineer Goal (Plain English)"] --> S1["System One Decision Layer<br/>(Jev 1.14 / GPT-5 Nano / Gemini Flash-Lite / Local)"]
+    S1 -->|"1-Call Speculative Fan-Out (~200ms)<br/>Skills + Risk Band + Worker Tier"| O["10x Principal Engineer Orchestrator<br/>(7-Rung Deletion Ladder + Tier-Adaptive FreeHand/Scaffolded Routing)"]
 
-    O -->|"Hard Architecture & Adversarial Review"| C1["Frontier Cloud Pool<br/>(Codex / Claude / Gemini / Grok)"]
-    O -->|"Scoped Coding, 512K Reading & Vision<br/>Zero Marginal Token Cost"| L1["Local Open-Weight Pool<br/>(Inkling 2 Mini 26B / Flint 40B / Qwen 3.8 125B)"]
-    O -->|"7 Isolated Specialist Roles"| A1["Specialist Agents<br/>(Architect, Feature Builder, Bug Surgeon,<br/>Independent Reviewer, Live Verifier,<br/>Design Craftsperson, Research Scout)"]
+    O -->|"FreeHand Minimal Mode<br/>Hard Mechanical Gates Only"| C1["Frontier Cloud Subscriptions<br/>(Codex / Claude / Gemini / Grok)"]
+    O -->|"Structured Fenced Work Orders<br/>Zero Marginal Token Cost"| L1["Local Open-Weight Pool<br/>(Inkling 2 Mini 26B / Flint 40B / Qwen 3.8 125B)"]
+    O -->|"15 Isolated Roles"| A1["Full-Company Specialist Roster<br/>(9 Engineering & Quality + 6 Company, Legal, Growth & Ops)"]
 
-    C1 & L1 & A1 --> G["Mechanical & Live Verification Stack<br/>(9-Tool Clean-Code Gate + Stryker Mutation +<br/>Round-2 Circuit Breaker + Live Surface Proof)"]
+    C1 & L1 & A1 --> G["Mechanical Verification & Causal Safety Stack<br/>(Read-Before-Edit + AST Blast-Radius + FaithDetector +<br/>9-Tool Clean-Code Gate + Stryker Mutation + Pre-Commit Causal Gate)"]
 
-    G -->|"Verified Trajectories & Failure Traces"| FL["Fast Loop: Skill & Harness RSI (GEPA)<br/>Evolves SKILL.md, Model Cards & Checklists"]
-    G -->|"Privacy-Quarantined, Provenance-Checked<br/>Verified Episodes"| SL["Slow Loop: CoT-Proxy Local LoRA Consolidation<br/>User-Scheduled QLoRA / BF16 + OOD KL Replay"]
+    G -->|"Failure Traces & Winning Workflows"| FL["Fast Loop: Skill & Harness RSI (GEPA)<br/>Evolves SKILL.md, Model Cards & Checklists (All Providers)"]
+    G -->|"Authoritative CheckReceipts +<br/>Unified Provenance Gate"| SL["Slow Loop: Runnable Local LoRA Trainer<br/>CoT-Proxy / Sleep-Time / Per-Repo Microfitting + 15% OOD KL Replay"]
 
-    FL -.->|"Sharper Routing & Guardrails (Cloud + Local)"| O
-    SL -.->|"Zero-Trust Eval Gate (<=2pp Forgetting Guard)<br/>Hot-Swappable Private Adapter Promotion"| L1
+    FL -.->|"Sharper Routing & Zero-Slop Guardrails"| O
+    SL -.->|"Permission-Sandboxed Eval Gate (<=2pp Forgetting Guard)<br/>Hot-Swappable Private Adapter Promotion"| L1
 ```
 
-### The 7 Isolated Specialist Agents (`agents/`)
-| Specialist Agent | Mode | Core Responsibility |
-| :--- | :--- | :--- |
-| **`bgz-architect`** | Design | Interface contracts, dependency boundaries, ADR trade-off analysis, deletion tests |
-| **`bgz-feature-builder`** | Write (Fenced) | Implements scoped vertical slices strictly inside locked work-order file boundaries |
-| **`bgz-bug-surgeon`** | Write (Fenced) | Root-cause reproduction, failing regression test first, minimal verified repair |
-| **`bgz-independent-reviewer`** | **Read-Only** | Fresh-context adversarial audit from a **different model family** than the builder |
-| **`bgz-live-verifier`** | Verification | Real-surface E2E proof (browser/CLI/device), mutation score, anti-mock checks |
-| **`bgz-design-craftsperson`** | UI / Craft | Design tokens, accessibility, motion, SVG/audio craft, visual bounding-box QA |
-| **`bgz-research-scout`** | Read-Only | Multi-channel primary-source research before committing to irreversible decisions |
+### The 15 Full-Company & Engineering Specialist Agents (`agents/`)
+
+| Domain | Agent (`agents/bgz-*.md`) | Mode | Core Responsibility |
+| :--- | :--- | :---: | :--- |
+| **Engineering** | **`bgz-architect`** | Read-Only | Deep-module contracts, deletion test, single state owners, 5-Line Architecture Cards |
+| **Engineering** | **`bgz-feature-builder`** | Fenced Write | Scoped vertical slices inside locked work-order file boundaries |
+| **Engineering** | **`bgz-bug-surgeon`** | Fenced Write | Root-cause trace, failing regression test first, smallest verified repair |
+| **Engineering** | **`bgz-independent-reviewer`** | Read-Only | Fresh-context adversarial audit from a **different model family** than the builder |
+| **Engineering** | **`bgz-live-verifier`** | Verification | Real-surface E2E proof, StrykerJS mutation checks, rollback readiness |
+| **Engineering** | **`bgz-design-craftsperson`** | UI / Craft | Design tokens, accessibility, motion, SVG/audio craft, visual bounding-box QA |
+| **Engineering** | **`bgz-security-auditor`** | Read-Only | Auth/RLS/payment invariants, causal retry safety, sandbox & supply-chain red-team |
+| **Engineering** | **`bgz-ml-lora-engineer`** | ML / Eval | CoT-Proxy / Sleep-Time / Microfitting datasets, provenance gates, `<=2pp` forgetting probes |
+| **Engineering** | **`bgz-perf-sre`** | Perf / Ops | Profiling, token/KV-cache FinOps, crash recovery, idempotency, observability |
+| **Company** | **`bgz-legal-counsel`** | Read-Only | **Harvey-style** jurisdiction-first contracts, IP, OSS license traps, AI ToS & GDPR *(flagged for qualified counsel sign-off)* |
+| **Company** | **`bgz-growth-marketer`** | Strategy | **`bg-marketing-system`**: positioning, launches, CRO/copywriting, SEO/AEO, distribution loops |
+| **Company** | **`bgz-product-operator`** | Strategy | ICP validation, pricing/packaging, funnels, competitive teardowns, retention |
+| **Company** | **`bgz-research-scout`** | Read-Only | 6-channel live primary-source research (arXiv, GitHub, HF, HN, forums, docs) |
+| **Company** | **`bgz-revenue-sales`** | Commercial | Researched outreach, discovery frameworks, ROI proposals, objection handling |
+| **Company** | **`bgz-finance-ops`** | Financial | SaaS/AI token gross-margin modeling, cashflow/runway scenarios, vendor audits |
 
 ---
 
-## 2. Self-Sovereign Cloud-to-Local Compounding (Why This Matters)
+## 2. Mechanical Anti-Skimming & Automatic "Read the Code" (Plain-English Founder Mode)
 
-> **Self-Sovereign Distillation, Not Commercial Model Scraping:**  
-> Distilling a frontier lab's proprietary API to package and resell as a competing commercial model violates provider terms and erodes the ecosystem. **BGZFLOW takes the opposite stance:** it helps *individuals and engineering teams* run cloud models alongside their own local open-weight models on their own hardware, continuously hardening their local stack for **their own codebase, on their own systems**.
+You never have to repeat *"read the actual code"* or *"check callers"* in prompts. BGZFLOW enforces code reading and claim fidelity mechanically through hooks:
 
-As you ship real work with BGZFLOW, capability compounds across two distinct timescales:
+```mermaid
+sequenceDiagram
+    participant A as Coding Agent (Any Model)
+    participant H as BGZFLOW Mechanical Hooks
+    participant L as Session Read-Ledger + AST Blast-Radius
+    participant F as FaithDetector + escalate_defect
+
+    A->>H: PreToolUse Edit(service.mjs) [without reading first]
+    H->>L: verifyReadBeforeEdit(sessionKey, service.mjs)
+    L-->>H: BLOCKED (unread) + 1-hop callers [caller.mjs:2] + symbols [charge]
+    H-->>A: DENY: Read service.mjs first + inspect unread 1-hop caller.mjs:2
+    A->>H: PostToolUse Read(service.mjs) & Read(caller.mjs)
+    H->>L: Record canonical path + SHA-256 content hash + line ranges
+    A->>H: PreToolUse Edit(service.mjs) [fresh SHA-256 match]
+    H-->>A: ALLOW (unless file drifted on disk or >600-line god-file growth)
+    A->>F: Completion claim ("All tests pass after fixing service.mjs:42")
+    F->>L: Verify post-last-edit exitCode=0 command + valid file:line bounds
+    Note over A,F: If a locked test or spec is genuinely broken, agent calls escalate_defect instead of faking a pass
+```
+
+- **`hooks/lib/read-ledger.mjs` + `hooks/mechanical-safety.mjs`:** Records `{canonicalPath, sha256, lineRanges[], symbols[]}` on every `PostToolUse` read or MCP code-graph query, and mechanically denies blind or externally drifted edits in live sessions (`PreToolUse`).
+- **`tools/foundation/ast-blast-radius.mjs`:** Built-in zero-dependency `<80ms` exported-symbol & 1-hop caller scanner (JS/TS/Python/Go/Rust) that pairs cleanly with MIT/Apache-2.0 accelerators such as `ast-grep` (MIT) and `codebase-memory-mcp` (MIT, `arXiv:2603.27277`).
+- **`tools/foundation/faith-detector.mjs` + `tools/foundation/escalate-defect.mjs`:** Catches unverified post-edit test-pass claims and fabricated `file:line` citations (`arXiv:2611.25760v2`), and gives workers a structured `escalate_defect` escape hatch (`arXiv:2608.29460v3`, cutting reward hacking from 23.6% → 5.3%).
+- **`tools/foundation/tier-harness.mjs`:** Applies **Tier-Adaptive Harness Stripping** (`arXiv:2612.02442v1`): frontier models run in minimal FreeHand mode backed by mechanical hooks; local/small workers get structured fenced work orders.
+
+---
+
+## 3. Self-Sovereign Cloud-to-Local Compounding & Unified Governance
+
+> **Self-Sovereign Distillation — Not Scraping Frontier Labs to Resell:**  
+> Distilling a frontier company's API to package and resell as a competing model violates provider terms. **BGZFLOW is built for the opposite:** helping individuals and teams combine cloud subscriptions with local open-weight models on their own hardware, continuously hardening their skills and training private adapters **for their own codebase, on their own systems** — steadily shifting daily work local and shrinking cloud bills over time.
 
 ```mermaid
 flowchart LR
-    subgraph W1["Phase 1: Cloud-Heavy Bootstrap"]
-        A1["Cloud Frontier: Architecture + Complex Slices<br/>Local Workers: Scoped Edits + 512K Reading"]
+    subgraph W1["Phase 1: Cloud-Assisted Bootstrap"]
+        A1["Frontier Subscriptions: Hard Architecture & Cross-Family Review<br/>Local Workers: Scoped Coding, 512K Reading & Vision"]
     end
     subgraph M1["Phase 2: Fast-Loop Skill RSI + First Private Adapters"]
-        A2["Verified Patterns -> Sharper SKILL.md & Model Cards<br/>First Local LoRA Trained on Your Repo's Verified Fixes"]
+        A2["Authoritative CheckReceipts + 15-Rule Privacy Quarantine<br/>Per-Repo Microfitting & CoT-Proxy LoRA Trained Overnight Locally"]
     end
     subgraph M3["Phase 3: Local-First Sovereign Stack"]
-        A3["Local Models Handle Majority of Daily Multi-Turn Engineering<br/>Cloud Frontier Reserved for Novel Architecture & Cross-Family Sign-Off"]
+        A3["Private Local Adapters Handle Most Daily Multi-Turn Engineering<br/>Cloud Frontier Reserved for Novel Architecture & Final Sign-Off"]
     end
 
-    W1 -->|"Real Work + Verified Outcomes"| M1
-    M1 -->|"User-Scheduled LoRA + Eval Gate"| M3
+    W1 -->|"Verified Work + CheckReceipts"| M1
+    M1 -->|"Held-Out Eval Gate (<=2pp Forgetting)"| M3
 ```
 
-### Strict Source Provenance & ToS Compliance (`tools/foundation/cot-proxy-pipeline.mjs`)
-BGZFLOW enforces **programmatic provenance separation** at the data-pipeline level (`classifySourceEligibility`) — not via honor system:
+### Single Authoritative Verification & Provenance Service (`tools/foundation/training-governance.mjs`)
+Both `cot-proxy-pipeline.mjs` and `training-harvester.mjs` share one programmatic governance boundary:
 
-| Source Class | Private Local Audit / Skill RSI | Shared / Commercial LoRA Export | Enforcement |
-| :--- | :---: | :---: | :--- |
-| **`open_weight`** *(Inkling, Flint, Qwen, GLM, DeepSeek, Llama, Mistral…)* | Allowed | **Allowed** | Strict word-boundary regex (`OPEN_WEIGHT_MODEL_RE`) |
-| **`human_authored`** *(User-authored & verified action sequences)* | Allowed | **Allowed** | Explicit `humanAuthored` provenance flag |
-| **`closed_provider`** *(GPT/Codex, Claude, Gemini, Grok)* | **Fast-Loop Skill RSI Only** | **Blocked (`false`)** | Hard-coded export block (`CLOSED_PROVIDER_MODEL_RE`) |
-| **`unknown_provider`** | Private audit only | **Blocked (`false`)** | Fail-closed default |
+1. **Zero Self-Certified Booleans:** `captureLiveVerifiedFix()` **never** trusts a caller-supplied `verifiedByChecks: true` flag. Promoting a fix to `verified` requires an authoritative `CheckReceipt` minted from real command execution (`executeVerifiedCheck`) and cryptographically bound via SHA-256 digest to `patchSha256 + baseCommit + command + exitCode === 0 + outputSha256`. Missing or tampered receipts are automatically downgraded to `attempt-only`.
+2. **Unified Export Provenance Gate (`evaluateExportPolicy`):**
 
-- **Fast Loop (100% ToS-clean across every provider):** Mines multi-turn sessions for recurring tool failures, corrections, and winning workflows to evolve `SKILL.md` rubrics, model cards, and verification checklists — making even closed frontier models measurably sharper inside your workspace without touching weights.
-- **Slow Loop (User-Controlled, Never Silent):** Quietly harvests privacy-screened, independently verified trajectories locally. **You control when GPUs are touched:**
-  - `manual` *(default)* — runs only when you trigger training.
-  - `scheduled_window` — runs only in your chosen quiet hours (e.g., `02:00–06:00`), requires `≥ 15 min` GPU idle (`< 5%` util), and yields immediately on user activity.
-  - `idle_with_confirm` — notifies you when the verified dataset threshold is met and waits for one-click approval.
+| Source Class | Fast-Loop Skill RSI | Local-Private Audit (`sft-verified.jsonl`) | Shared / Commercial Export (`sft-commercial-eligible.jsonl`) |
+| :--- | :---: | :---: | :---: |
+| **`open_weight`** *(Inkling, Flint, Qwen, GLM, DeepSeek, Llama, Mistral…)* | Allowed | Allowed | **Allowed** |
+| **`human_authored`** *(User-authored & verified action sequences)* | Allowed | Allowed | **Allowed** |
+| **`closed_provider`** *(GPT/Codex, Claude, Gemini, Grok)* | Allowed | Local-private only | **Mechanically Blocked** |
+| **`unknown_provider`** | Allowed | Local-private only | **Mechanically Blocked (Fail-Closed)** |
 
 ---
 
-## 3. CoT-Proxy Multi-Turn LoRA Architecture (`arXiv:2611.33148`)
+## 4. Runnable CoT-Proxy, Sleep-Time & Microfitting LoRA Trainer
 
-Naive SFT on raw agent transcripts **fails catastrophically** on reasoning models: teacher-specific chain-of-thought prose causes format-clash degradation, conversational chatter dilutes tool-call precision, and naive fine-tuning induces severe catastrophic forgetting on general coding and math benchmarks.
-
-BGZFLOW implements the **five non-negotiable empirical rules of CoT-Proxy Multi-Turn LoRA Consolidation** (`tools/foundation/cot-proxy-pipeline.mjs` + `skills/local-lora-flywheel/`):
+BGZFLOW v3.1 ships a **runnable Python trainer (`tools/training/train_cot_proxy_lora.py`)** implementing the five empirical CoT-Proxy rules (`arXiv:2611.33148`) plus late-2026 zero-forgetting continual modes (`Sleep-Time Training`, `arXiv:2611.39784`; `Per-Repo Microfitting`, `arXiv:2611.20258`):
 
 ```mermaid
 flowchart TB
-    RAW["Multi-Provider Transcripts<br/>(Codex / Claude / Antigravity / Local)<br/>Strict call_id & tool_use_id Accounting"] --> SEC["15-Rule Secret & PII Quarantine<br/>(Keys, Tokens, JWTs, DB URIs, Emails, Host Paths)"]
-    SEC --> NORM["Canonical Executable Action Vocabulary<br/>(shell.run, file.read, file.edit, file.write, search.grep, agent.dispatch)<br/>100% Conversational Chatter Stripped (-10 to -12pp if retained!)"]
-    NORM --> FMT["CoT-Proxy Cross-Format Target Construction<br/>1. Prefill Empty Think Block: &lt;think&gt;&lt;/think&gt; (Zero Loss)<br/>2. External 2-Sentence Summary: &lt;summary&gt;...&lt;/summary&gt; (&lt;=60w, &lt;=400c)<br/>3. Pure Parsed Tool Call + Clipped Observation (&lt;=3,000 tok)"]
+    RAW["Multi-Provider Transcripts & Git Fixes<br/>(Codex / Claude / Antigravity / Local)<br/>Authoritative CheckReceipt + 15-Rule Secret/PII Quarantine"] --> GOV["Unified Governance Gate (training-governance.mjs)<br/>Splits sft-verified.jsonl vs sft-commercial-eligible.jsonl<br/>Leak-Free 70 / 15 / 15 Family-Grouped Split"]
+    GOV --> FMT["CoT-Proxy Target Construction (train_cot_proxy_lora.py)<br/>1. Empty Think Prefill: &lt;think&gt;&lt;/think&gt; (Masked ignore_index = -100)<br/>2. External 2-Sentence &lt;summary&gt; (&lt;=60w, &lt;=400c, outside think)<br/>3. Pure Canonical Tool Actions (Zero Conversational Chatter)"]
 
-    OOD["Fixed 1,000-Sample Out-of-Domain Pool<br/>(Initial Base Student on Unrelated Math/Chat/Instructions)<br/>NEVER In-Domain Coding Replay"] --> MIX["Per-Step Optimizer Batch (85% / 15% Mix)<br/>17 Verified Trajectory Samples + 3 OOD Replay Samples"]
+    OOD["Fixed 1,000-Sample Out-of-Domain Pool<br/>(Initial Base Student on Unrelated Math/Chat/Instructions)"] --> MIX["Per-Step Optimizer Mix (85% Trajectory / 15% OOD Replay)<br/>17 Verified Trajectory Samples + 3 OOD Replay Samples"]
     FMT --> MIX
 
-    MIX --> TRAIN["LoRA / QLoRA Update (Rank-16, Alpha-32, lr=3e-5, AdamW)<br/>Target: Attention + MoE Router + Loop-Control Tensors<br/>Adapter-Disable Trick: Toggle LoRA Off for Reference Logits (Zero Extra VRAM)"]
-    TRAIN --> EVAL["Zero-Trust Promotion Gate (Node --permission Sandbox)<br/>70/15/15 Split + 100-Sample Held-Out KL Drift + General Benchmark<br/>Promote ONLY IF Pass Rate Rises AND Regression &lt;= 2pp"]
+    MIX --> TRAIN["Runnable PyTorch / PEFT / 4-Bit QLoRA or BF16 Executor<br/>Modes: cot-proxy | sleep-time | microfit (Rank-16, Alpha-32, lr=3e-5)<br/>Adapter-Disable Trick: model.disable_adapter() for Reference Logits (Zero Extra VRAM)"]
+    TRAIN --> EVAL["Held-Out Eval & Forgetting Gate (cot-proxy-eval.mjs)<br/>Promote ONLY IF Pass Rate Rises AND General Regression &lt;= 2pp"]
 ```
 
-### The Five Empirical LoRA Techniques Explained
+### The Core Objective Implemented in `train_cot_proxy_lora.py`
+$$\mathcal{L}(\theta) = \underbrace{-\frac{1}{|T_{\text{act}}|} \sum_{t \in T_{\text{act}}} \log \pi_\theta(y_t \mid y_{<t}, x)}_{\text{Token-Normalized CoT-Proxy CE (Empty Think Masked with } -100\text{)}} \;+\; \lambda_{\text{KL}} \, \underbrace{D_{\text{KL}}\!\left(\pi_{\text{ref}}(\cdot \mid x_{\text{OOD}}) \;\|\; \pi_{\theta}(\cdot \mid x_{\text{OOD}})\right)}_{\text{Forward KL via } \texttt{model.disable\_adapter()} \text{ (Zero 2nd Model Copy in VRAM)}}$$
 
-1. **Empty Think-Block Prefill (Zero-Loss Cross-Format Transfer):**
-   During training, BGZFLOW prefills `<think></think>\n` with masked loss (`ignore_index`) and **enables normal native thinking at inference**. The student retains its own internal reasoning voice while executing the stronger multi-step tool-use policy — avoiding teacher-student reasoning-style clash.
-2. **External 2-Sentence CoT-Proxy Summary (`validateOpenCotProxySummary`):**
-   A terse summary (`≤ 2` sentences, `≤ 60` words, `≤ 400` chars, strictly shorter than the raw thought, zero code fences, zero lists, zero control tokens) is placed in `<summary>...</summary>` **outside** the empty think block. Placing summaries *inside* `<think>` empirically drops multi-turn performance by **11–14 percentage points**.
-3. **Zero-Chatter Canonical Action Stripping (`normalizeExecutableAction`):**
-   Every provider's tool calls are normalized into one executable student-renderable vocabulary, and all surrounding conversational prose is stripped. Observations are clipped to `≤ 3,000` tokens, and untranslatable composite wrappers are explicitly rejected and counted. Leaving conversational prose around tool calls destroys CoT-Proxy gains by **10–12+ percentage points**.
-4. **15% Out-of-Domain Forward-KL Replay + Adapter-Disable Trick:**
-   Each update mixes **17 verified trajectory samples + 3 out-of-domain replay samples** drawn from a fixed pool of 1,000 generations from the initial base student on unrelated math, chat, and instruction prompts (**never** in-domain coding replay, which freezes policy improvement). Reference logits $\pi_{\text{ref}}$ are computed in-place by **toggling the LoRA adapter off** — eliminating the memory cost of holding a second frozen reference model in VRAM:
-   $$\mathcal{L}(\theta) = \underbrace{-\frac{1}{|T_{\text{act}}|} \sum_{t \in T_{\text{act}}} \log \pi_\theta(y_t \mid y_{<t}, x)}_{\text{Token-Normalized CoT-Proxy CE (Empty Think Masked)}} \;+\; \lambda_{\text{KL}} \, \underbrace{D_{\text{KL}}\!\left(\pi_{\text{ref}}(\cdot \mid x_{\text{OOD}}) \;\|\; \pi_{\theta}(\cdot \mid x_{\text{OOD}})\right)}_{\text{Chunked-Head Forward KL (Adapter-Disabled } \pi_{\text{ref}}\text{)}}$$
-5. **15-Rule Secret/PII Quarantine & Verified-Only Harvesting (`tools/foundation/training-harvester.mjs`):**
-   Before any trajectory enters the training store, it passes a 15-rule scanner (private keys, cloud/API tokens, Stripe/GitHub/Slack keys, JWTs, auth headers, cookies, DB URIs, signed URLs, emails, and local user paths). Sessions default to `unverified_session` and are **never** falsely labeled resolved until upgraded by the independent fresh-checkout grader.
+- **Why each rule is enforced in code:** Placing summaries inside `<think>` drops accuracy **11–14 pp**; leaving conversational chatter around actions drops gains **10–12+ pp**; in-domain replay freezes policy while 15% out-of-domain forward-KL preserves general capabilities; and **Per-Repo Microfitting (`--mode microfit`)** trains parameter-isolated per-project adapters with zero cross-project forgetting.
+- **User-Controlled Scheduling (Never Silent):** `manual` *(default)*, `scheduled_window` (quiet hours + `≥15 min` GPU idle + instant yield on activity), or `idle_with_confirm`.
 
 ### Benchmark-Verified Local Open-Weight Worker Cards (`skills/bg-model-cards/`)
-BGZFLOW ships with dated, hardware-verified local model cards so frontier orchestrators dispatch cleanly without context overflows or wasted repair loops *(measured on dual 12 GB GPUs + 56 GB RAM)*:
+*(Measured on dual 12 GB GPUs + 56 GB RAM)*
 
 | Local Open-Weight Worker | Sweet-Spot Context | Measured Throughput | Hard 5-Constraint Coding Eval | Optimal Orchestration Lane |
 | :--- | :---: | :---: | :---: | :--- |
 | **Flint 40B Coder** | `131K` | **46–48 tok/s** | **5 / 5** | Fastest daily scoped coding slices, minimal RAM footprint |
-| **Inkling 2 Mini (26B / 3.4B active, SQ-15)** | **`512K` + Vision** | **28–30 tok/s** | **5 / 5** | Crash-proof long agentic multi-tool runs + UI screenshots (6 GB VRAM headroom) |
-| **Qwen 3.8 Flash-Next 125B** | **`512K`** | **32–34 tok/s** | **5 / 5** | Heavyweight multi-file architecture & reasoning + runtime control vector |
-| **GLM 5.3 Flash** | Long Context | High-Throughput | Verified | Rapid open-weight teacher & secondary local/API worker lane |
+| **Inkling 2 Mini (26B / 3.4B active, SQ-15)** | **`512K` + Vision** | **28–30 tok/s** | **5 / 5** | Crash-proof long agentic multi-tool runs + UI screenshots |
+| **Qwen 3.8 Flash-Next 125B** | **`512K`** | **32–34 tok/s** | **5 / 5** | Heavyweight multi-file architecture & reasoning |
+| **GLM 5.3 Flash** | Long Context | High-Throughput | Verified | Rapid open-weight teacher & secondary worker lane |
 
 ---
 
-## 4. System One Decision Layer (Powered by Jev 1.14)
+## 5. System One Decision Layer (Powered by Jev 1.14)
 
-Frontier reasoning models are the wrong tool for sub-second routing and screening. On first run, BGZFLOW asks **"What is your decision model?"** — choose **Jev 1.14 (TypeSafe System One — recommended)**, **OpenAI GPT-5 Nano**, **Gemini Flash-Lite**, a **Local Classifier**, or **None (deterministic rules only)**.
+On first run, BGZFLOW asks **"What is your decision model?"** — choose **Jev 1.14 (TypeSafe System One — recommended)**, **OpenAI GPT-5 Nano**, **Gemini Flash-Lite**, a **Local Classifier**, or **None (deterministic rules only)**.
 
 ```mermaid
 flowchart LR
     IN["Incoming Prompt / Diff / Screenshot<br/>(Up to 262K Context)"] --> FAN["Single Speculative Fan-Out Request<br/>(Shared State Read & Paid Once, ~200ms)"]
-    FAN --> J1["Choice + Companion Noul<br/>(113+ Skill Routing & Worker Lane)"]
-    FAN --> J2["Full Score Distribution<br/>(Risk, Readiness & Bimodal Disagreement Check)"]
-    FAN --> J3["Multimodal Image + Box<br/>(Before/After UI Clipping & Layout QA)"]
-    FAN --> J4["Long-Context Diff Audit<br/>(Unasked Scope & Policy Screening)"]
-    J1 & J2 & J3 & J4 --> CODE["Deterministic Truth Table in Code<br/>(0.7 / 0.3 Confidence Bands + Hard Daily USD Cap +<br/>5-Min SHA-256 Dedupe Cache + Outage Breaker)"]
+    FAN --> J1["Choice + Companion Noul<br/>(114+ Skill Routing & Worker Tier)"]
+    FAN --> J2["Full Score Distribution<br/>(Risk, Readiness & Bimodal Check)"]
+    FAN --> J3["Multimodal Image + Box<br/>(Before/After UI Clipping QA)"]
+    FAN --> J4["Long-Context Diff Audit<br/>(Unasked Scope Screening)"]
+    J1 & J2 & J3 & J4 --> CODE["Deterministic Truth Table in Code<br/>(0.7 / 0.3 Bands + Hard Daily USD Cap + 5-Min SHA-256 Cache)"]
 ```
-
-- **Judgments from Jev, decisions in code:** Atomic observable probabilities come from System One; routing thresholds, spend caps, and escalation rules stay auditable and unit-testable in code (`tools/foundation/jev-judgment.mjs`, `jev-budget.mjs`).
-- **Full 10-Stage Decision Coverage:** (1) Prompt & domain triage, (2) Automatic skill selection, (3) Worker & model lane routing, (4) Pre-execution readiness gate, (5) Unasked-scope screening, (6) Continuous drift checkpoints, (7) Multimodal visual & bounding-box QA, (8) Diff & architecture risk scoring, (9) Outcome grading & worker league tables, (10) Skill promotion & regression drafting.
 
 ---
 
-## 5. Zero-Trust Verification, OS-Sandboxed Grading & Clean-Code Gates
-
-A model claiming *"tests pass"* is not evidence. BGZFLOW replaces honor-system verification with **mechanically enforced gates**:
+## 6. Pre-Commit Causal Safety & Honest Verification Boundaries
 
 ```mermaid
 flowchart TB
-    DIFF["Worker Diff (Fenced Work Order)"] --> G1["Mechanical Safety & God-File Guard<br/>(hooks/mechanical-safety.mjs)<br/>Blocks >600-Line Unsplit Growth & Unsafe Mutations"]
-    G1 --> G2["9-Tool Clean-Code Gate (tools/foundation/verify-gates.mjs)<br/>Biome 2.6.8 | dependency-cruiser | knip | jscpd | secretlint | pnpm audit | tsc"]
-    G2 --> G3["Changed-Files Mutation Testing (tools/foundation/mutation-runner.mjs)<br/>StrykerJS on Changed Code Only — Catches Mock-Mirage Tests"]
-    G3 --> G4["Zero-Trust OS/V8 Eval Sandbox (tools/foundation/cot-proxy-eval.mjs)<br/>Node --permission | Read-Only Repo | Write-Only Temp | Zero Child Processes/Workers | Stripped Env"]
-    G4 --> G5["Cross-Family Independent Review + Live Surface Proof<br/>(Round-2 Circuit Breaker: Blocks Blind Round 3+ Retry Loops)"]
+    ACT["Proposed Action or Patch"] --> G1["Mechanical PreToolUse Guards (hooks/mechanical-safety.mjs)<br/>Read-Before-Edit + God-File Limit (600 Lines) + Secret/Root-Delete Block"]
+    G1 --> G2["Pre-Commit Causal Action Gate (tools/foundation/causal-gate.mjs)<br/>Idempotency Keys + Blocks Duplicate Charges & Un-Reconciled Timeout Retries (<10ms)"]
+    G2 --> G3["9-Tool Clean-Code Gate + Changed-Files Mutation Testing<br/>Biome | dependency-cruiser | knip | jscpd | secretlint | audit | tsc | StrykerJS"]
+    G3 --> G4["Permission-Restricted V8 Eval Harness (tools/foundation/cot-proxy-eval.mjs)<br/>Node --permission Defence-in-Depth (Read-Only Repo, Zero Child Processes/Workers, Path Scrubbing)"]
+    G4 --> G5["Cross-Family Independent Review + Live-Surface Proof<br/>(Round-2 Circuit Breaker + FaithDetector Post-Edit Receipt Audit)"]
 ```
 
-### Zero-Trust Grader Guarantees (`tools/foundation/cot-proxy-eval.mjs`, v3.0.0)
-- **OS/V8-Enforced Execution Sandbox:** Executes candidate tests via Node's built-in `--permission` model (`--test-isolation=none`) with read-only access strictly to `<sandbox>` + `<sandboxTmp>`, write access strictly to `<sandboxTmp>`, **zero** `--allow-child-process`, **zero** `--allow-worker`, zero host junctions, and stripped environment variables. Candidate code physically cannot read host repos or answer keys (`ERR_ACCESS_DENIED`).
-- **Zero Answer Leakage:** Opaque random directories, SHA-256 task IDs, single & double-escaped Windows/POSIX path scrubbing, and 7+ character commit-hash leakage checks on both `redOutput` and rendered prompts.
-- **Production-Patch-Only Solvability Proof:** Proves per-file and per-test that applying *only* production source files from `headCommit` onto `baseCommit` + locked tests flips `RED → GREEN` across every declared test file.
-- **Independent Fresh-Checkout Grading & Measurement Integrity:** Copies only allowed production edits into a clean `baseCommit` snapshot, separates infrastructure errors from model losses, strips closed and unclosed `<think>` blocks, and reports turn-weighted token statistics.
+### Security & Sandbox Honesty Note
+`tools/foundation/cot-proxy-eval.mjs` uses Node's `--permission` model (restricting filesystem reads strictly to the sandbox, writes strictly to temp, disabling child processes and worker threads, scrubbing host paths/commit hashes, and stripping environment variables). Per official Node.js security guidance, `--permission` is **defence-in-depth**, not a hard OS security boundary against hostile/adversarial code. When grading **untrusted third-party repositories**, run the evaluator inside a disposable container or MicroVM (`docker run --network=none --read-only`, Firecracker, or Apple Silicon MicroVMs such as `pullrun`).
 
 ---
 
-## 6. Quick Start
+## 7. Quick Start
 
-**Requirements:** Node.js 22+ and your agent CLI (**Claude Code**, **Codex**, **Gemini / Antigravity**, or **Grok**). Zero runtime `npm` dependencies required for installed hooks and tools.
+**Requirements:** Node.js 22+ and your agent CLI (**Claude Code**, **Codex**, **Gemini / Antigravity**, or **Grok**). Core hooks and JS tools have **zero runtime npm dependencies**. Python 3.10+ is optional and only needed to execute local LoRA training.
 
 ### Install via Plugin Marketplace
 
@@ -218,37 +235,41 @@ codex plugin marketplace add socialiserapp-design/BGZFLOW
 codex plugin add bgzflow@bgzflow
 ```
 
-### Build & Verify From Source
+### Build, Test & Dry-Run Trainer From Source
 ```shell
 git clone https://github.com/socialiserapp-design/BGZFLOW.git
 cd BGZFLOW
 npm ci
-npm run build                  # Builds & validates dist/bgzflow
-npm run build:antigravity      # Builds & validates dist/bgzflow-antigravity
-npm test                       # Runs full unit, hook, contract & eval suites
-node scripts/leak-check.mjs --working-tree
+npm test                                       # Full 3-OS unit, hook, governance & eval suite
+npm run build                                  # Builds & validates dist/bgzflow
+node scripts/leak-check.mjs --working-tree --plugin-surface
+
+# Validate CoT-Proxy LoRA contract & provenance gate without a GPU:
+python tools/training/train_cot_proxy_lora.py --dry-run-contract \
+  --dataset ~/.bgzflow/training-data/sft-commercial-eligible.jsonl \
+  --output-dir ~/.bgzflow/adapters/dry-run --export-policy shared_or_commercial
+
+# Run actual 4-bit QLoRA training locally (after pip install -r tools/training/requirements.txt):
+python tools/training/train_cot_proxy_lora.py \
+  --model Qwen/Qwen2.5-Coder-7B-Instruct \
+  --dataset ~/.bgzflow/training-data/sft-commercial-eligible.jsonl \
+  --ood-pool ~/.bgzflow/training-data/ood-replay-1000.jsonl \
+  --output-dir ~/.bgzflow/adapters/my-repo-v1 \
+  --mode cot-proxy --qlora-4bit --rank 16 --alpha 32 --lr 3e-5
 ```
 
-### Key CLI Commands
-```shell
-node tools/bgz.mjs catalog                                      # Inspect 113+ selective skills
-node tools/bgz.mjs route --request "Diagnose memory leak"       # Route skills & worker lane
-node tools/foundation/cot-proxy-pipeline.mjs                    # Reconstruct & audit multi-turn episodes
-node tools/foundation/mutation-runner.mjs                       # Run changed-files StrykerJS mutation gate
-```
-
-**New here?** Read [HOW-TO-USE.md](HOW-TO-USE.md) or [docs/adaptive-foundation.md](docs/adaptive-foundation.md) for your first ten minutes.
+**New here?** Read [HOW-TO-USE.md](HOW-TO-USE.md) or [docs/adaptive-foundation.md](docs/adaptive-foundation.md).
 
 ---
 
-## 7. Beyond the Plugin: Lucian
+## 8. Beyond the Plugin: Lucian
 
-**BGZFLOW** gives engineers the orchestration, System One routing, verification, and self-sovereign LoRA foundations directly inside their CLI tools today.
+**BGZFLOW** gives builders the 10x engineering orchestrator, mechanical anti-skimming hooks, 15 company/engineering specialist agents, and local LoRA flywheel inside their existing CLI tools today.
 
-**[Lucian](https://x.com/socloapp)** is the full native platform built on top of BGZFLOW — designed as the **home of AI** for builders and businesses:
-- **Every model and subscription in one native workspace:** Claude, ChatGPT/Codex, Gemini, Grok, GLM, and your local open-weight workers collaborating across desktop, mobile, and an always-on Cloud PC.
-- **Autonomous agents that act in the real world:** Recurring loops, voice/phone calls, and approved real-world actions behind strict human approval rails.
-- **Compounds with your business:** Connects to your local hardware on your schedule to consolidate verified work into private LoRA adapters — improving weekly while reducing cloud inference spend.
+**[Lucian](https://x.com/socloapp)** is the full native platform built on BGZFLOW — designed so everyday builders and businesses get **dramatically better results from the ChatGPT/Codex and Claude subscriptions they already own**, alongside their local GPUs:
+- **Every model and subscription in one native OS:** Claude, ChatGPT/Codex, Gemini, Grok, GLM, and local open-weight workers collaborating across desktop, mobile, and an always-on Cloud PC.
+- **Full-company execution with strict causal safety rails:** Agents across engineering, marketing, legal review, sales, and finance running behind pre-commit idempotency and human approval rails.
+- **Compounds privately on your own hardware:** Overnight Sleep-Time and Per-Repo Microfitting LoRA training turns your team's verified work into faster, smarter local models that shrink your cloud bill over time.
 
 *(Need unconstrained / abliterated inference for security research, red-teaming, or zero-false-refusal workflows? Check out **[GetRuthless.io](https://getruthless.io)**.)*
 

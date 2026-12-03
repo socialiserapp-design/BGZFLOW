@@ -1,6 +1,6 @@
 {
   "name": "bgzflow",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "module",
   "description": "Multi-provider AI orchestration, System One decision routing (Jev 1.14), 7 specialist agents, zero-trust eval sandbox, and a Two-Speed Cloud + Local CoT-Proxy LoRA Self-Improvement Flywheel.",
   "license": "MIT AND Apache-2.0 AND ISC AND BSD-3-Clause AND CC-BY-SA-4.0 AND LicenseRef-Taste-Assets",

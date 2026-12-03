@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { withOwnedLock } from '../../hooks/lib/owned-path.mjs';
+import { classifySourceEligibility, executeVerifiedCheck, verifyCheckReceipt, evaluateExportPolicy } from './training-governance.mjs';
 
 const PRIVACY_SCAN_VERSION = '2.0.0';
 const MAX_PATCH_BYTES = 20000;
@@ -259,6 +260,7 @@ function deriveDpoPairs(attempts) {
 function exportSnapshotLocked(outDir, statsDelta = {}) {
   const storePath = path.join(outDir, 'records.jsonl');
   const sftVerifiedPath = path.join(outDir, 'sft-verified.jsonl');
+  const sftCommercialPath = path.join(outDir, 'sft-commercial-eligible.jsonl');
   const sftCandidatesPath = path.join(outDir, 'sft-candidates.jsonl');
   const dpoPairsPath = path.join(outDir, 'dpo-pairs.jsonl');
   const manifestPath = path.join(outDir, 'manifest.json');
@@ -269,7 +271,9 @@ function exportSnapshotLocked(outDir, statsDelta = {}) {
     : {};
 
   const sftVerified = [];
+  const sftCommercial = [];
   const sftCandidates = [];
+  let blockedByProvenance = 0;
   const byRepo = {};
   const byEligibility = {};
   let quarantinedCount = 0;
@@ -283,8 +287,12 @@ function exportSnapshotLocked(outDir, statsDelta = {}) {
     }
     if (rec.verdict === 'passed' && rec.trainingEligibility === 'verified') {
       const rendered = buildSftChatRow(rec);
-      if (scanSecretsAndPii(rendered).clean) sftVerified.push(rendered);
-      else quarantinedCount += 1;
+      if (scanSecretsAndPii(rendered).clean) {
+        sftVerified.push(rendered);
+        const comm = evaluateExportPolicy(rec, { policy: 'shared_or_commercial' });
+        if (comm.allowed) sftCommercial.push(rendered);
+        else blockedByProvenance += 1;
+      } else quarantinedCount += 1;
     } else if (rec.trainingEligibility === 'candidate') {
       const rendered = buildSftChatRow(rec);
       if (scanSecretsAndPii(rendered).clean) sftCandidates.push(rendered);
@@ -294,10 +302,12 @@ function exportSnapshotLocked(outDir, statsDelta = {}) {
 
   const dpoPairs = deriveDpoPairs(records).filter(row => scanSecretsAndPii(row).clean);
   const verifiedBody = sftVerified.join('\n') + (sftVerified.length ? '\n' : '');
+  const commercialBody = sftCommercial.join('\n') + (sftCommercial.length ? '\n' : '');
   const candidateBody = sftCandidates.join('\n') + (sftCandidates.length ? '\n' : '');
   const dpoBody = dpoPairs.join('\n') + (dpoPairs.length ? '\n' : '');
 
   atomicWriteFile(sftVerifiedPath, verifiedBody);
+  atomicWriteFile(sftCommercialPath, commercialBody);
   atomicWriteFile(sftCandidatesPath, candidateBody);
   atomicWriteFile(dpoPairsPath, dpoBody);
 
@@ -310,6 +320,8 @@ function exportSnapshotLocked(outDir, statsDelta = {}) {
     counts: {
       totalStoredRecords: records.length,
       verifiedSftExported: sftVerified.length,
+      commercialEligibleSftExported: sftCommercial.length,
+      blockedByProvenance,
       candidateSftExported: sftCandidates.length,
       dpoPairsExported: dpoPairs.length,
       quarantinedPrivacy: quarantinedCount,
@@ -331,6 +343,7 @@ function exportSnapshotLocked(outDir, statsDelta = {}) {
     relativeExports: {
       store: 'records.jsonl',
       sftVerified: 'sft-verified.jsonl',
+      sftCommercialEligible: 'sft-commercial-eligible.jsonl',
       sftCandidates: 'sft-candidates.jsonl',
       dpoPairs: 'dpo-pairs.jsonl',
     },
@@ -518,8 +531,16 @@ export function captureLiveAttempt(opts = {}) {
     const goal = sanitizeMetadataText(opts.title || opts.jobId || 'Scoped work-order fix');
     const initialFailure = sanitizeMetadataText(opts.returnNote || opts.failureSummary || '');
     const rootCauseReset = sanitizeMetadataText(opts.rootCauseReset || '');
-    const verdict = opts.verdict === 'passed' ? 'passed' : 'failed';
-    const verifiedChecks = Array.isArray(opts.checks) ? opts.checks : [];
+    const patchHash16 = sha256([delta.patch]).slice(0, 16);
+    let activeReceipt = opts.checkReceipt || null;
+    if (!activeReceipt && opts.verifyCommand) {
+      const run = executeVerifiedCheck({ cwd, command: opts.verifyCommand, args: opts.verifyArgs, patchSha256: patchHash16, baseCommit });
+      activeReceipt = run.receipt;
+    }
+    const receiptCheck = verifyCheckReceipt(activeReceipt, { patchSha256: patchHash16, baseCommit });
+    const verdict = activeReceipt ? (activeReceipt.passed ? 'passed' : 'failed') : (opts.verdict === 'passed' ? 'passed' : 'failed');
+    const verifiedChecks = Array.isArray(opts.checks) ? opts.checks : (activeReceipt ? [{ command: activeReceipt.command, exitCode: activeReceipt.exitCode, receiptDigest: activeReceipt.receiptDigest }] : []);
+    const provenance = classifySourceEligibility(opts.producerModel || opts.model || '', { humanAuthored: Boolean(opts.humanAuthored) });
     const scanText = [goal, initialFailure, rootCauseReset, delta.patch, ...preimages.map(p => p.snippet)].join('\n');
     const privacy = scanSecretsAndPii(scanText);
 
@@ -545,10 +566,13 @@ export function captureLiveAttempt(opts = {}) {
       files: delta.files,
       preimages,
       patch: privacy.clean ? delta.patch : '',
-      patchSha256: sha256([delta.patch]).slice(0, 16),
+      patchSha256: patchHash16,
+      provenance,
+      checkReceipt: activeReceipt || null,
+      verificationReason: !privacy.clean ? 'privacy-quarantined' : receiptCheck.reason,
       checks: verifiedChecks,
       verdict,
-      trainingEligibility: !privacy.clean ? 'quarantined' : (verdict === 'passed' && opts.verifiedByChecks ? 'verified' : 'attempt-only'),
+      trainingEligibility: !privacy.clean ? 'quarantined' : (verdict === 'passed' && receiptCheck.valid ? 'verified' : 'attempt-only'),
       quarantined: !privacy.clean,
       privacyHits: privacy.hits,
       privacyScanVersion: PRIVACY_SCAN_VERSION,
@@ -562,7 +586,8 @@ export function captureLiveAttempt(opts = {}) {
 }
 
 export function captureLiveVerifiedFix(opts = {}) {
-  return captureLiveAttempt({ ...opts, verdict: 'passed', verifiedByChecks: true });
+  // Never self-certify verified status: caller must supply a valid authoritative checkReceipt or verifyCommand.
+  return captureLiveAttempt({ ...opts, verdict: 'passed' });
 }
 
 export function readTrainingStatus(outDir = resolveTrainingDataDir()) {
