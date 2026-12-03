@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import os from 'node:os';
+import { postToolUseCapturesReads } from '../../hooks/lib/read-ledger.mjs';
 
 const MKT_ROOT = path.join(os.homedir(), '.bgzflow', 'marketplaces', 'bgzflow-2-8-5', 'plugins', 'bgzflow');
 const TARGETS = [
@@ -13,9 +14,16 @@ const TARGETS = [
 
 const activeTargets = () => TARGETS.filter(t => fs.existsSync(t.root));
 
-// Whole folders are copied recursively: tools/foundation carries every engine module and its tests,
-// and the audit skill travels with its references/ and agents/ so every host reads the same method.
-const SYNC_DIRS = ['hooks', 'tools/foundation', 'agents', 'skills/bg-full-spectrum-audit'];
+// Whole folders are copied recursively so every host reads the exact same hooks, tools, agents, and skills.
+const SYNC_DIRS = [
+  'hooks',
+  'tools/foundation',
+  'tools/training',
+  'agents',
+  'skills/bg-full-spectrum-audit',
+  'skills/bg-marketing-system',
+  'skills/local-lora-flywheel',
+];
 const SYNC_FILES = [
   'skills/bg-zero-defect-gate/SKILL.md',
   'skills/bg-orchestrator/SKILL.md',
@@ -26,6 +34,20 @@ const SYNC_FILES = [
   'skills/diagnosing-bugs/SKILL.md',
   'skills/bg-plain-english-builder/references/question-round.md',
 ];
+
+export const AGY_POST_TOOL_MATCHER = '^(?:(?:[A-Za-z0-9_-]+[.:])?(?:read_file|view_file|view_file_outline|view_code_item|read_text_file|read_multiple_files|get_code_snippet|Read|run_command|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content|apply_patch|invoke_subagent|swarm|Bash|Shell|PowerShell|exec_command|Write|Edit|MultiEdit|Agent|Task)|mcp__.*)$';
+export const HOST_POST_TOOL_MATCHER = '^(?:(?:[A-Za-z0-9_-]+[.:])?(?:Read|read_file|view_file|view_file_outline|view_code_item|read_text_file|read_multiple_files|get_code_snippet|Bash|PowerShell|Shell|exec_command|Write|Edit|MultiEdit|apply_patch|Agent|Task)|mcp__.*)$';
+
+export function ensureReadCaptureInHookManifest(root, agyRootHooks = false) {
+  const manifestPath = agyRootHooks ? path.join(root, 'hooks.json') : path.join(root, 'hooks', 'hooks.json');
+  if (!fs.existsSync(manifestPath) || postToolUseCapturesReads(root)) return false;
+  const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const entries = agyRootHooks ? parsed?.['bgzflow-foundation']?.PostToolUse : parsed?.hooks?.PostToolUse;
+  if (!Array.isArray(entries) || !entries.length) return false;
+  entries[0].matcher = agyRootHooks ? AGY_POST_TOOL_MATCHER : HOST_POST_TOOL_MATCHER;
+  fs.writeFileSync(manifestPath, JSON.stringify(parsed, null, 2) + '\n', 'utf8');
+  return true;
+}
 
 function sha256(filePath) {
   return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
@@ -75,9 +97,13 @@ function collectSyncPairs() {
 }
 
 export function syncBgzflowInstalls() {
+  ensureReadCaptureInHookManifest(MKT_ROOT, false);
   for (const item of collectSyncPairs().pairs) {
     fs.mkdirSync(path.dirname(item.dst), { recursive: true });
     fs.copyFileSync(item.src, item.dst);
+  }
+  for (const t of activeTargets()) {
+    ensureReadCaptureInHookManifest(t.root, t.agyRootHooks);
   }
   return verifyBgzflowSync();
 }
@@ -88,6 +114,14 @@ export function verifyBgzflowSync() {
   for (const item of pairs) {
     if (!fs.existsSync(item.dst) || sha256(item.dst) !== sha256(item.src)) {
       mismatches.push(item.label);
+    }
+  }
+  if (fs.existsSync(MKT_ROOT) && !postToolUseCapturesReads(MKT_ROOT)) {
+    mismatches.push('mkt:hooks/hooks.json(missing-read-matcher)');
+  }
+  for (const t of activeTargets()) {
+    if (!postToolUseCapturesReads(t.root)) {
+      mismatches.push(`${t.name}:${t.agyRootHooks ? 'hooks.json' : 'hooks/hooks.json'}(missing-read-matcher)`);
     }
   }
   return { ok: mismatches.length === 0, checkedCount, mismatches };

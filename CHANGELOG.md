@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.1 — Fix Read-Before-Edit Hook Read-Tool Coverage ("Broken Guard Ledger")
+
+- **Fixed Read-Before-Edit Lockout on Narrowed `PostToolUse` Hook Configs (`hooks/lib/read-ledger.mjs`, `hooks/mechanical-safety.mjs`, `scripts/build-foundation.mjs`, `tools/foundation/sync-installs.mjs`):** Added `postToolUseCapturesReads(pluginRoot)` self-verification so `PreToolUse` fails open rather than locking out workers if an upgraded host's `hooks.json` or `hooks/hooks.json` omits file-read tools from `PostToolUse`. Build validation (`validatePackage`) and install sync (`sync-installs.mjs`) now mechanically enforce and repair read-tool `PostToolUse` matchers across Antigravity, Claude Code, and Codex.
+- **Antigravity Wire-Format & Shell-Read Coverage (`hooks/foundation-agy.mjs`, `hooks/lib/read-ledger.mjs`):** Added JSON-stringified `toolCall.args` parsing, namespaced tool-name normalization (e.g. `default_api:read_file`, `mcp__filesystem__read_file`, `read_text_file`, `read_multiple_files`, `get_code_snippet`), and shell file-read ledger recording (`cat`, `head`, `tail`, `sed`, `Get-Content`, `gc`).
+
 ## 3.1.0 — Mechanical Anti-Skimming Hooks, Runnable CoT-Proxy / Sleep-Time Trainer, Authoritative Verification & 15 Full-Company Agents
 
 - **Mechanical Read-Before-Edit + AST 1-Hop Blast-Radius (`hooks/lib/read-ledger.mjs`, `tools/foundation/ast-blast-radius.mjs`, `hooks/mechanical-safety.mjs`):** Records observed file reads and code-graph queries via `PostToolUse` and mechanically blocks blind or drifted edits in live sessions via `PreToolUse`, auto-surfacing unread 1-hop callers and exported symbols so founders speak plain English without ever prompting *"read the code"*.

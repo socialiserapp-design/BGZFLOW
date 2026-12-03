@@ -10,6 +10,8 @@ import { recordEscalatedDefect, listEscalatedDefects } from '../escalate-defect.
 import { classifyHarnessTier, resolveHarnessProfile } from '../tier-harness.mjs';
 import { preCommitCausalCheck, commitCausalOutcome } from '../causal-gate.mjs';
 import { auditAssistantCompletionClaim } from '../faith-detector.mjs';
+import { handleAgyFoundation, mapAgyInput } from '../../../hooks/foundation-agy.mjs';
+import { postToolUseCapturesReads } from '../../../hooks/lib/read-ledger.mjs';
 
 test('Read-Before-Edit hook blocks blind edits in a live session and allows editing after observed read', t => {
   const dir = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'bgz-rbe-'));
@@ -189,4 +191,109 @@ test('faith-detector catches unverified post-edit test-pass claims and fabricate
     env,
   });
   assert.equal(good.ok, true);
+});
+
+test('Antigravity PostToolUse read_file unlocks PreToolUse edit_file end-to-end and supports stringified args', async t => {
+  const dir = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'bgz-agy-rbe-'));
+  const ledgerDir = path.join(dir, '.ledger');
+  const storeDir = path.join(dir, '.store');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const target = path.join(dir, 'picker.mjs');
+  fs.writeFileSync(target, 'export const pick = () => "old";\n');
+  const env = { ...process.env, BGZFLOW_READ_LEDGER_DIR: ledgerDir, BGZFLOW_LOOP_GUARD: 'off' };
+  const opts = { env, storageRoot: storeDir, route: false, skipGodFileGuard: true };
+  const conv = { conversationId: 'agy-skill-picker', workspacePaths: [dir] };
+
+  const blind = await handleAgyFoundation({
+    ...conv,
+    toolCall: { name: 'edit_file', args: { Path: target, Target: '"old"', Replacement: '"new"' } },
+  }, 'PreToolUse', opts);
+  assert.equal(blind.decision, 'deny');
+
+  // Real Antigravity wire format can pass stringified JSON args
+  await handleAgyFoundation({
+    ...conv,
+    toolCall: { name: 'read_file', args: JSON.stringify({ Path: target }) },
+  }, 'PostToolUse', opts);
+
+  const allowed = await handleAgyFoundation({
+    ...conv,
+    toolCall: { name: 'edit_file', args: { Path: target, Target: '"old"', Replacement: '"new"' } },
+  }, 'PreToolUse', opts);
+  assert.equal(allowed.decision, 'allow');
+
+  const mapped = mapAgyInput({ ...conv, toolCall: { name: 'read_text_file', args: JSON.stringify({ path: target }) } }, 'PostToolUse');
+  assert.equal(mapped.tool_name, 'Read');
+  assert.equal(mapped.tool_input.file_path, target);
+
+  const nsMapped = mapAgyInput({ ...conv, toolCall: { name: 'default_api:read_file', args: { Path: target } } }, 'PostToolUse');
+  assert.equal(nsMapped.tool_name, 'Read');
+  assert.equal(nsMapped.tool_input.file_path, target);
+});
+
+test('Read-Before-Edit self-checks hooks.json and fails open when PostToolUse omits Read/read_file (no ink-pad lockout)', t => {
+  const dir = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'bgz-inkpad-'));
+  const fakePlugin = path.join(dir, 'plugin');
+  fs.mkdirSync(path.join(fakePlugin, 'hooks'), { recursive: true });
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  // Stale Claude/Codex hooks.json missing Read & read_file
+  fs.writeFileSync(path.join(fakePlugin, 'hooks', 'hooks.json'), JSON.stringify({
+    hooks: { PostToolUse: [{ matcher: '^(?:Bash|Write|Edit)$', hooks: [] }] },
+  }));
+  assert.equal(postToolUseCapturesReads(fakePlugin), false);
+
+  // Fixed Claude/Codex hooks.json matching Read & read_file
+  fs.writeFileSync(path.join(fakePlugin, 'hooks', 'hooks.json'), JSON.stringify({
+    hooks: { PostToolUse: [{ matcher: '^(?:Read|read_file|view_file|Bash|Write|Edit)$', hooks: [] }] },
+  }));
+  assert.equal(postToolUseCapturesReads(fakePlugin), true);
+
+  // Antigravity root hooks.json missing read_file
+  const fakeAgy = path.join(dir, 'agy');
+  fs.mkdirSync(fakeAgy, { recursive: true });
+  fs.writeFileSync(path.join(fakeAgy, 'hooks.json'), JSON.stringify({
+    'bgzflow-foundation': { PostToolUse: [{ matcher: '^(?:run_command|edit_file)$', hooks: [] }] },
+  }));
+  assert.equal(postToolUseCapturesReads(fakeAgy), false);
+
+  // When pointed at stale plugin root, PreToolUse Edit fails open instead of locking out workers
+  const target = path.join(dir, 'app.mjs');
+  fs.writeFileSync(target, 'export const a = 1;\n');
+  const res = inspectMechanicalSafety({
+    session_id: 'inkpad-sess',
+    cwd: dir,
+    hook_event_name: 'PreToolUse',
+    tool_name: 'Edit',
+    tool_input: { file_path: target, old_string: '1', new_string: '2' },
+  }, { env: { ...process.env, BGZFLOW_READ_LEDGER_DIR: path.join(dir, '.ledger'), BGZFLOW_LOOP_GUARD: 'off' }, pluginRoot: fakeAgy, skipGodFileGuard: true });
+  assert.equal(res.hookSpecificOutput?.permissionDecision, undefined);
+});
+
+test('shell read command (cat/Get-Content) records target file in Read-Ledger for subsequent Edit', t => {
+  const dir = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'bgz-shell-read-'));
+  const ledgerDir = path.join(dir, '.ledger');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const target = path.join(dir, 'config.mjs');
+  fs.writeFileSync(target, 'export const mode = "a";\n');
+  const env = { ...process.env, BGZFLOW_READ_LEDGER_DIR: ledgerDir, BGZFLOW_LOOP_GUARD: 'off' };
+  const base = { session_id: 'shell-read-sess', cwd: dir };
+
+  inspectMechanicalSafety({
+    ...base,
+    hook_event_name: 'PostToolUse',
+    tool_name: 'Bash',
+    tool_input: { command: 'cat config.mjs' },
+    tool_response: { exit_code: 0 },
+  }, { env });
+
+  const res = inspectMechanicalSafety({
+    ...base,
+    hook_event_name: 'PreToolUse',
+    tool_name: 'Edit',
+    tool_input: { file_path: target, old_string: '"a"', new_string: '"b"' },
+  }, { env, skipGodFileGuard: true });
+  assert.equal(res.hookSpecificOutput?.permissionDecision, undefined);
 });

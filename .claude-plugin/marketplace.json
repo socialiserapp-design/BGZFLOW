@@ -10,7 +10,7 @@
       "license": "MIT AND Apache-2.0 AND ISC AND BSD-3-Clause AND CC-BY-SA-4.0 AND LicenseRef-Taste-Assets",
       "description": "10x Principal Engineer & full-company AI operating system: mechanical Read-Before-Edit hooks, 15 specialist agents (Engineering, Legal, Marketing, Security, ML, Finance), Jev 1.14 System One routing, Pre-Commit Causal Safety, and a runnable CoT-Proxy / Sleep-Time / Microfitting local LoRA flywheel.",
       "source": "./plugins/bgzflow",
-      "version": "3.1.0"
+      "version": "3.1.1"
     }
   ]
 }

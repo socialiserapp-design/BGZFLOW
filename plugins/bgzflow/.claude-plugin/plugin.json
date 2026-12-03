@@ -1,7 +1,7 @@
 {
   "name": "bgzflow",
-  "version": "3.1.0",
-  "description": "Multi-provider AI orchestration, System One decision routing (Jev 1.14), 7 specialist agents, zero-trust eval sandbox, and a Two-Speed Cloud + Local CoT-Proxy LoRA Self-Improvement Flywheel.",
+  "version": "3.1.1",
+  "description": "10x Principal Engineer & full-company AI operating system: mechanical Read-Before-Edit hooks, 15 specialist agents (Engineering, Legal, Marketing, Security, ML, Finance), Jev 1.14 System One routing, Pre-Commit Causal Safety, and a runnable CoT-Proxy / Sleep-Time / Microfitting local LoRA flywheel.",
   "author": {
     "name": "Simeon Kontogeorges"
   },

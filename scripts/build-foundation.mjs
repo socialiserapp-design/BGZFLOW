@@ -7,6 +7,7 @@ import {builtinModules} from 'node:module';
 import {build} from 'esbuild';
 import {isCommandEntry} from '../hooks/lib/command-entry.mjs';
 import {inspectDocumentLinks} from './check-document-links.mjs';
+import {postToolUseCapturesReads} from '../hooks/lib/read-ledger.mjs';
 
 const sourceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 // Child-process entrypoints are not visible to an import-graph bundler.
@@ -44,6 +45,7 @@ export async function validatePackage(directory,{antigravity=false}={}) {
   for(const relative of excludedLegacyFiles)if(fs.existsSync(path.join(directory,relative)))throw new Error(`Dormant legacy gate remains: ${relative}`);
   const hookFile=path.join(directory,antigravity?'hooks.json':'hooks/hooks.json');
   if(!fs.existsSync(hookFile))throw new Error('Host hook manifest is missing.');
+  if(!postToolUseCapturesReads(directory))throw new Error('Host hook manifest PostToolUse does not capture Read/read_file tools (Read-Before-Edit would lock out workers).');
   if(fs.readFileSync(path.join(directory,'VERSION'),'utf8').trim()!==metadata.version)throw new Error('Package version mismatch.');
   const documents=inspectDocumentLinks(directory);
   if(documents.issues.length)throw new Error('Broken packaged instruction links:\n'+documents.issues.map(issue=>`${issue.file}:${issue.line} ${issue.target}: ${issue.reason}`).join('\n'));
@@ -118,7 +120,7 @@ for(const [file,from,to] of [['tools/foundation/jev-provider.mjs',"'@typesafe-ai
 for(const [name,relative] of [['typesafe','node_modules/@typesafe-ai/sdk/LICENSE'],['yaml','node_modules/yaml/LICENSE'],['toml','node_modules/smol-toml/LICENSE']]){
   if(fs.existsSync(path.join(root,relative)))fs.copyFileSync(path.join(root,relative),path.join(output,'vendor',`${name}.LICENSE`));
 }
-const description='Multi-provider AI orchestration, System One decision routing (Jev 1.14), 7 specialist agents, zero-trust eval sandbox, and a Two-Speed Cloud + Local CoT-Proxy LoRA Self-Improvement Flywheel.';
+const description='10x Principal Engineer & full-company AI operating system: mechanical Read-Before-Edit hooks, 15 specialist agents (Engineering, Legal, Marketing, Security, ML, Finance), Jev 1.14 System One routing, Pre-Commit Causal Safety, and a runnable CoT-Proxy / Sleep-Time / Microfitting local LoRA flywheel.';
 const metadata={name:'bgzflow',version,description,author:{name:'Simeon Kontogeorges'},homepage:'https://github.com/socialiserapp-design/BGZFLOW',repository:'https://github.com/socialiserapp-design/BGZFLOW',license:JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).license,keywords:['agents','skills','testing','workflow']};
 json(path.join(output,'plugin.json'),metadata);
 if(!agyBuild)json(path.join(output,'.claude-plugin/plugin.json'),metadata);

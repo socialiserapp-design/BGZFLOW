@@ -222,3 +222,66 @@ export function extractReadTargets(toolName = '', args = {}) {
   }
   return targets;
 }
+
+/**
+ * Self-check the plugin's own hooks manifest (Antigravity root hooks.json or
+ * Claude/Codex hooks/hooks.json) to prove PostToolUse actually invokes hooks
+ * on Read / read_file. Returns true if no manifest is present (unit-test checkout)
+ * or if at least one PostToolUse matcher matches Read/read_file; returns false if
+ * a manifest explicitly narrows PostToolUse and omits read tools (preventing the
+ * "door lock without an ink pad" lockout).
+ */
+export function postToolUseCapturesReads(pluginRoot) {
+  if (!pluginRoot) return true;
+  const candidates = [
+    path.join(pluginRoot, 'hooks.json'),
+    path.join(pluginRoot, 'hooks', 'hooks.json'),
+  ];
+  const manifestPath = candidates.find(f => fs.existsSync(f));
+  if (!manifestPath) return true;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const buckets = [];
+    if (parsed?.hooks?.PostToolUse) buckets.push(...parsed.hooks.PostToolUse);
+    if (parsed?.['bgzflow-foundation']?.PostToolUse) buckets.push(...parsed['bgzflow-foundation'].PostToolUse);
+    if (!buckets.length) return false;
+    const probeTools = manifestPath.endsWith(path.join('hooks', 'hooks.json'))
+      ? ['Read', 'read_file']
+      : ['read_file', 'view_file'];
+    return buckets.some(entry => {
+      const m = entry?.matcher;
+      if (!m || m === '.*' || m === '*') return true;
+      try {
+        const re = new RegExp(m);
+        return probeTools.some(t => re.test(t));
+      } catch {
+        return false;
+      }
+    });
+  } catch {
+    return true;
+  }
+}
+
+const SHELL_READ_CMD_RE = /(?:^|[;&|]\s*)(?:cat|head|tail|sed|nl|type|more|less|Get-Content|gc)\s+/i;
+
+/**
+ * Extract existing workspace file paths referenced by a read-style shell command
+ * (e.g. 'cat src/app.mjs', 'Get-Content ./config.ts', 'sed -n 1,50p foo.js').
+ */
+export function extractShellReadFiles(command = '', cwd = process.cwd()) {
+  const cmd = String(command || '');
+  if (!cmd || !SHELL_READ_CMD_RE.test(cmd)) return [];
+  const tokens = cmd.match(/"[^"]+"|'[^']+'|\S+/g) || [];
+  const found = [];
+  for (const rawTok of tokens) {
+    const tok = rawTok.replace(/^["']|["']$/g, '').replace(/[;)|&]+$/, '');
+    if (!tok || tok.startsWith('-') || tok.length > 260) continue;
+    if (!/\.[A-Za-z0-9]{1,8}$/.test(tok)) continue;
+    try {
+      const abs = path.resolve(cwd || process.cwd(), tok);
+      if (fs.existsSync(abs) && fs.statSync(abs).isFile()) found.push(abs);
+    } catch { /* ignore invalid paths */ }
+  }
+  return [...new Set(found)];
+}

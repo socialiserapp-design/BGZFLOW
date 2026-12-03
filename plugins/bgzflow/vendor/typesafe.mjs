@@ -1,6 +1,6 @@
 import { createRequire as bgzCreateRequire } from 'node:module'; const require = bgzCreateRequire(import.meta.url);
 
-// node_modules/@typesafe-ai/sdk/dist/index.mjs
+// E:/AgentTools/BGZFLOW-public-release/node_modules/@typesafe-ai/sdk/dist/index.mjs
 var requestIdFrom = (headers) => headers.get("x-typesafe-request-id") ?? void 0;
 var APIPromise = class APIPromise2 extends Promise {
   #responsePromise;

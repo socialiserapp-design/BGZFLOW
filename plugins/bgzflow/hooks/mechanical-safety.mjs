@@ -9,7 +9,8 @@ import { lintOrchestratorBoard } from '../tools/foundation/orchestrator-linter.m
 import { resolveGitRoot, loadArchitectureContract, checkArchitecturePath, runFastEditQualityCheck, DEFAULT_MAX_FILE_LINES } from '../tools/foundation/quality-gate.mjs';
 import { isGeneratedOrVendoredPath } from '../tools/foundation/standard-checks.mjs';
 import { LOOP_GUARD_MARK, createLoopGuard, isGuardRecoveryCommand, isLoopGuardEnabled, loadGuardState, loopGuardClearHint, loopGuardStatePath, saveGuardState } from '../tools/foundation/loop-guard.mjs';
-import { readLedgerSessionKey, recordObservedRead, recordObservedExecution, verifyReadBeforeEdit, extractReadTargets, loadReadLedger } from './lib/read-ledger.mjs';
+import { fileURLToPath } from 'node:url';
+import { readLedgerSessionKey, recordObservedRead, recordObservedExecution, verifyReadBeforeEdit, extractReadTargets, postToolUseCapturesReads, extractShellReadFiles } from './lib/read-ledger.mjs';
 import { findOneHopBlastRadius, renderBlastRadiusHint } from '../tools/foundation/ast-blast-radius.mjs';
 
 const within = (root, file) => { const r=path.relative(root,file); return r==='' || (r!=='..'&&!r.startsWith(`..${path.sep}`)&&!path.isAbsolute(r)); };
@@ -212,7 +213,9 @@ export function inspectMechanicalSafety(input={}, {env=process.env,check=spawnSy
         if(godBlock) return deny(godBlock);
       }
       const sessionKey = readLedgerSessionKey(input);
-      const enforceRead = Boolean(sessionKey && env.BGZFLOW_READ_BEFORE_EDIT !== '0' && !extra.skipReadBeforeEdit);
+      const activePluginRoot = extra.pluginRoot ?? fileURLToPath(new URL('..', import.meta.url));
+      const readHookWired = extra.assumeReadHookActive === true || postToolUseCapturesReads(activePluginRoot);
+      const enforceRead = Boolean(sessionKey && readHookWired && env.BGZFLOW_READ_BEFORE_EDIT !== '0' && !extra.skipReadBeforeEdit);
       if(enforceRead && GOD_FILE_CODE_EXT.test(file) && fs.existsSync(target) && fs.statSync(target).isFile()) {
         const readCheck = verifyReadBeforeEdit(sessionKey, target, { cwd: input.cwd, env });
         if(!readCheck.ok) {
@@ -243,13 +246,17 @@ export function inspectMechanicalSafety(input={}, {env=process.env,check=spawnSy
         const resp = input.tool_response ?? input.toolResponse ?? {};
         const exitCode = Number.isInteger(resp?.exit_code ?? resp?.exitCode ?? input.exit_code)
           ? (resp?.exit_code ?? resp?.exitCode ?? input.exit_code) : 0;
+        const shCmd = String(args?.command ?? args?.cmd ?? args?.CommandLine ?? '');
         recordObservedExecution(sessionKey, {
-          command: String(args?.command ?? args?.cmd ?? args?.CommandLine ?? ''),
+          command: shCmd,
           exitCode,
           toolName: tool,
           isEdit: false,
           env,
         });
+        for (const readFile of extractShellReadFiles(shCmd, input.cwd)) {
+          recordObservedRead(sessionKey, { filePath: readFile, cwd: input.cwd, toolName: tool, env });
+        }
       }
     }
   }
