@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readSkill } from './catalog.mjs';
-import { createJevDecider, sanitizeRoutingData, routingRequestBytes } from './jev-provider.mjs';
+import { createJevDecider, sanitizeRoutingData, routingRequestBytes, compactDescription } from './jev-provider.mjs';
 import { explicitSkillRequests, matchesSkillRequest } from './explicit-skills.mjs';
 import {routingFailure} from './routing-diagnostics.mjs';
 const readCandidate = entry => typeof entry.privateBody === 'string' ? { ...entry, body: entry.privateBody } : readSkill(entry);
@@ -74,12 +74,13 @@ export async function selectRoute({ request = '', stage = 'work', taskContext = 
     if (policy.allowRemoteSelection === false || policy.offline === true) return fallback('Remote selection is disabled by the trusted task/host policy; use the main agent and local catalogue.');
     const ranked = [];
     const batches = [];
+    const rankBatchBytes = Math.max(8192, budget.rankBatchBytes || 90000);
     let pending = [], pendingBytes = 0;
     for (const { id, name, description, origin, requiredTools, permissions } of eligible) {
       const metadata = { id, name, description, origin, requiredTools, permissions };
-      const bytes = Buffer.byteLength(JSON.stringify(metadata), 'utf8');
-      if (pending.length && (pending.length >= batchSize || pendingBytes + bytes > 45000)) { batches.push(pending); pending = []; pendingBytes = 0; }
-      pending.push(metadata); pendingBytes += bytes;
+      const wireBytes = Buffer.byteLength(`${name}: ${compactDescription(description)}`, 'utf8') + 32;
+      if (pending.length && (pending.length >= batchSize || pendingBytes + wireBytes > rankBatchBytes)) { batches.push(pending); pending = []; pendingBytes = 0; }
+      pending.push(metadata); pendingBytes += wireBytes;
     }
     if (pending.length) batches.push(pending);
     const batchResults = new Array(batches.length);
@@ -90,16 +91,27 @@ export async function selectRoute({ request = '', stage = 'work', taskContext = 
         batchResults[index] = await invoke('rank', batches[index]);
       }
     }));
+    let allGateAbstained = batches.length > 0;
     for (const result of batchResults) {
+      if (result.gateAbstained !== true) allGateAbstained = false;
       const scores = new Map((result.ranks || []).map((r) => [r.id, r.score]));
       // A nominated primary also reaches instruction comparison; the score and
       // the categorical judgment can disagree without silently losing it.
       ranked.push(...[...new Set([...result.selectedIds,...(result.primaryId?[result.primaryId]:[])])].map((id) => ({ id, score: scores.get(id) ?? 1 })));
     }
-    const shortlist = ranked.sort((a, b) => b.score - a.score).map((r) => byId.get(r.id));
+    const sortedShortlist = unique(ranked.sort((a, b) => b.score - a.score).map((r) => byId.get(r.id)).filter(Boolean));
+    const shortlistLimit = Number.isInteger(budget.shortlistLimit) && budget.shortlistLimit > 0 ? budget.shortlistLimit : 0;
+    const shortlist = shortlistLimit ? sortedShortlist.slice(0, shortlistLimit) : sortedShortlist;
+    const excerptMaxChars = Number.isInteger(budget.excerptMaxChars) && budget.excerptMaxChars > 0 ? budget.excerptMaxChars : 0;
     const rich = new Map();
     const richEntry = entry => {
-      if(!rich.has(entry.id))rich.set(entry.id,{id:entry.id,name:entry.name,description:entry.description,origin:entry.origin,requiredTools:entry.requiredTools,permissions:entry.permissions,excerpt:readCandidate(entry).body});
+      if(!rich.has(entry.id)){
+        const fullBody = readCandidate(entry).body;
+        const excerpt = excerptMaxChars && fullBody.length > excerptMaxChars
+          ? `${fullBody.slice(0, excerptMaxChars)}\n[…excerpt capped for routing comparison; full skill body delivered on selection]`
+          : fullBody;
+        rich.set(entry.id,{id:entry.id,name:entry.name,description:entry.description,origin:entry.origin,requiredTools:entry.requiredTools,permissions:entry.permissions,excerpt});
+      }
       return rich.get(entry.id);
     };
     // Byte-sized comparison packets bound normal requests, without discarding
@@ -158,19 +170,26 @@ export async function selectRoute({ request = '', stage = 'work', taskContext = 
       catch{deferred.set(entry.id,'Procedure content changed or is unavailable; main-agent source assessment remains required.');return[];}
     });
     // Ranking has completed successfully. With neither a remaining skill nor
-    // a model choice, a remote verification call cannot add a decision.
+    // a model choice (or when the Pass-1 gate abstained), skip Pass-2 verification.
     if(controller.signal.aborted)throw new Error('routing-cancelled-or-timed-out');
-    const result = candidates.length===0&&models.length===0
-      ? {selectedIds:[],strategy:'single',modelIds:[],reason:'Successful ranking left no additional skill or model choice.'}
+    const result = candidates.length===0&&(models.length===0||allGateAbstained)
+      ? {selectedIds:[],strategy:'single',modelIds:[],reason:allGateAbstained?'Gate indicates general assistance suffices; no specialist skill needed.':'Successful ranking left no additional skill or model choice.'}
       : await compare('verify', candidates);
     if (!strategies.has(result.strategy)) throw new Error('invalid-execution-strategy');
     if (result.modelIds && (!Array.isArray(result.modelIds) || result.modelIds.some((id) => !models.some((m) => m.id === id)))) throw new Error('unavailable-model-selected');
     let chosen = unique([...explicit, ...result.selectedIds.map((id) => byId.get(id))]);
     checked=chosen.filter(entry=>!base.explicitIds.includes(entry.id));
     provisional = chosen.filter(entry => !base.explicitIds.includes(entry.id));
+    const verifyFits = new Map((result.ranks || []).map((r) => [r.id, r.score]));
     let remaining = candidates.filter((candidate) => !deferred.has(candidate.id)&&!chosen.some((entry) => entry.id === candidate.id));
+    if (typeof budget.minComplementFit === 'number' && budget.minComplementFit > 0 && verifyFits.size > 0) {
+      remaining = remaining.filter((candidate) => (verifyFits.get(candidate.id) ?? 0) >= budget.minComplementFit);
+    }
     pendingComparisons=remaining;
-    while (chosen.length && remaining.length) {
+    const maxComplementRounds = Number.isInteger(budget.maxComplementRounds) && budget.maxComplementRounds >= 0 ? budget.maxComplementRounds : Infinity;
+    let complementRounds = 0;
+    while (chosen.length && remaining.length && complementRounds < maxComplementRounds) {
+      complementRounds++;
       const next = await compare('complement', remaining, chosen.map(richEntry));
       if (next.selectedIds.length === 0) break;
       if (next.selectedIds.length !== 1) throw new Error('invalid-complement-selection');
@@ -205,7 +224,8 @@ export async function selectRoute({ request = '', stage = 'work', taskContext = 
     const cancelled = controller.signal.aborted;
     controller.abort();
     const incomplete=['complete-winner-comparison-too-large','complete-procedure-comparison-too-large','routing-call-budget-reached'].includes(failureCode);
-    return fallback(cancelled ? 'Routing cancelled or timed out.' : incomplete?'Whole-procedure comparison did not finish within the local request budget; retained methods were independently fit-checked. The main agent must assess remaining nominees.':'Jev selection unavailable or invalid; main-agent selection is required.');
+    const spendCapped=['daily-spend-cap-reached','daily-call-cap-reached'].includes(failureCode);
+    return fallback(cancelled ? 'Routing cancelled or timed out.' : spendCapped ? 'Daily Jev routing spend cap reached; main-agent selection from the local catalogue remains available.' : incomplete?'Whole-procedure comparison did not finish within the local request budget; retained methods were independently fit-checked. The main agent must assess remaining nominees.':'Jev selection unavailable or invalid; main-agent selection is required.');
   }
   finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
 }

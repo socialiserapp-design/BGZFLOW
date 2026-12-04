@@ -2,6 +2,7 @@
 // response bodies, arbitrary exceptions, request text or credentials here.
 const internal=new Set([
  'routing-cancelled-or-timed-out','routing-call-budget-reached',
+ 'daily-spend-cap-reached','daily-call-cap-reached',
  'malformed-routing-response','out-of-catalogue-routing-response',
  'complete-procedure-comparison-too-large','complete-winner-comparison-too-large',
  'comparison-did-not-reduce','invalid-execution-strategy',

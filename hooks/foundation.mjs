@@ -1,15 +1,15 @@
-import { renderMethodDelivery, prepareMethodDelivery } from '../tools/foundation/method-delivery.mjs';
+import { renderMethodDelivery } from '../tools/foundation/method-delivery.mjs';
+import { chooseMethods, refreshPlanMethods, refreshActivityMethods, restoreMethods } from './lib/method-routing.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { isCommandEntry } from './lib/command-entry.mjs';
-import { captureEvent, readContinuity, renderContinuity, hasPendingCompaction, claimCompactRestore, claimStageSelection } from '../tools/foundation/continuity.mjs';
+import { captureEvent, readContinuity, renderContinuity, hasPendingCompaction, claimCompactRestore } from '../tools/foundation/continuity.mjs';
 import { readProjectRecall, renderProjectRecall } from '../tools/foundation/project-recall.mjs';
-import { createFoundationSession, renderFoundationBrief } from '../tools/foundation/session.mjs';
 import { readProjectRecordViews, renderRecordView } from '../tools/foundation/record-view.mjs';
-import { derivePlanStage, routingEnvironmentFingerprint, routingInputFingerprint, nativeRoutingContext, latestWorkRequest, isContinuationOnly, isConversationOnly } from '../tools/foundation/stage-selection.mjs';
+import { derivePlanStage, isConversationOnly } from '../tools/foundation/stage-selection.mjs';
 import { resolveProjectRoot } from '../tools/foundation/project-root.mjs';
 import { describeToolActivity } from '../tools/foundation/activity-selection.mjs';
 import {isAppGeneratedSuggestion,isAutomatedPrompt} from '../tools/foundation/message-origin.mjs';
@@ -333,110 +333,6 @@ export function prepareNativeInput(input, options = {}) {
   return normalized;
 }
 
-function prepareMethods(selection,input,options,config={}) {
-  const state=config.state||readContinuity(input,options);
-  const reset=state.events.findLastIndex(event=>event.event==='PostCompact'||(event.event==='SessionStart'&&['compact','clear'].includes(event.source)));
-  const observed=new Set(input.conversationId?[]:state.events.slice(reset+1).flatMap(event=>(event.delivery?.methods||[]).filter(item=>item.provided||item.procedureProvided).map(item=>item.version)));
-  const claims=historyDelivery(state,{ephemeral:Boolean(input.conversationId)});
-  const selected=(selection.selected||[]).filter(entry=>!entry.version||(!observed.has(entry.version)&&!claims.has(`method:${entry.version}`)));
-  if(!selected.length)return '';
-  const result=prepareMethodDelivery({...selection,selected},{loadSelectedSkills:config.loadSelectedSkills,bodyBudget:config.bodyBudget});
-  for(const method of result.delivery.methods)if(method.version&&(method.provided||method.procedureProvided))claims(`method:${method.version}`);
-  captureEvent({...input,hook_event_name:'MethodContextPrepared',delivery:result.delivery},{...options,internal:true});
-  return result.text;
-}
-
-async function chooseMethods(input, state, options) {
-  if (options.route === false) return '';
-  // Native automatic routing honours the private owner switch before discovery
-  // or model work. An injected decider is an explicit trusted embedding/test
-  // implementation; the built-in provider independently checks before HTTP.
-  if(!options.routing?.decide){
-    let disabled=true;
-    try{disabled=JSON.parse(fs.readFileSync(path.join(os.homedir(),'.bgzflow','auto-routing.json'),'utf8')).enabled!==true;}
-    catch{/* No explicit owner opt-in: selection stays local. */}
-    if(disabled)return historyDelivery(state,{ephemeral:Boolean(input.conversationId)})('automatic-paid-routing-off')?'Automatic paid Jev routing is disabled by the owner. Choose relevant methods with the current agent; do not call or retry Jev automatically. Explicit on-demand use remains available within the user’s authority.':'';
-  }
-  try {
-    const [{ discoverCatalog }, { selectRoute, loadSelectedSkills }] = await Promise.all([
-      import('../tools/foundation/catalog.mjs'), import('../tools/foundation/router.mjs'),
-    ]);
-    const config = options.routing || {};
-    const pluginRoot = fileURLToPath(new URL('../', import.meta.url));
-    const catalog = config.catalog || await discoverCatalog({ projectRoot: options.projectRoot || input.cwd, pluginRoot, cacheFile: path.join(os.homedir(), '.bgzflow', 'cache', 'catalog.json'), ...config.discovery });
-    const incoming = input.prompt || input.user_prompt || input.userPrompt || '';
-    const request = isContinuationOnly(incoming)?latestWorkRequest(state)?.message||incoming:incoming;
-    const stage = config.stage || derivePlanStage(state)?.stage || 'current-request';
-    const host=options.host||{capabilities:async()=>({models:config.availableModels||[],tools:config.policy?.availableTools})};
-    let capabilities={};try{capabilities=await host.capabilities?.()||{};}catch{/* Unknown remains unknown. */}
-    const session = createFoundationSession({ projectRoot: options.projectRoot || input.cwd, sessionId: input.session_id || input.sessionId || input.conversationId, storageRoot: options.storageRoot, host: {...host,capabilities:async()=>capabilities} });
-    const privateCatalog=session.privateCatalogue();
-    const environmentKey=routingEnvironmentFingerprint({catalog,privateCatalog,capabilities,policy:config.policy||{},explicitSkills:config.explicitSkills||[],budget:config.budget||{},stage});
-    const taskContext = config.taskContext ?? nativeRoutingContext(state);
-    const routingInputKey=routingInputFingerprint({request,taskContext,environmentKey});
-    const prior=state.events.findLast(event=>event.selection?.routingInputKey===routingInputKey&&['selected','partial','fallback'].includes(event.selection.status))?.selection;
-    const previousEntries = (prior?.selected || []).map(entry => [...catalog,...privateCatalog].find(candidate => candidate.id === entry.id && candidate.version === entry.version));
-    const previous = previousEntries.every(Boolean) && prior ? { ...prior, selected: previousEntries } : undefined;
-    let selection;
-    if (previous) {
-      try {
-        await loadSelectedSkills(previous);
-        selection = {...previous,reused:true,calls:0,diagnostics:{phases:Object.fromEntries(['rank','verify','complement'].map(phase=>[phase,{calls:0,candidates:0,callMs:0}]))}};
-      } catch { /* Changed method bodies require reselection. */ }
-    }
-    selection ||= await session.select({ request, stage, taskContext, catalog, history:state, explicitSkills: config.explicitSkills || [], previous, budget: config.budget, policy: config.policy, signal: config.signal || AbortSignal.timeout(input.hook_event_name==='UserPromptSubmit'?15000:8000), decide: config.decide });
-    selection = { ...selection, stage, routingEnvironmentKey:environmentKey,routingInputKey };
-    captureEvent({ ...input, hook_event_name: 'RouteSelected', selection }, { ...options, internal: true });
-    // Existing bodies remain in this native context. Actual compact/clear
-    // restoration uses restoreMethods; a reuse record is not another payload.
-    if(selection.reused)return '';
-    const gaps = selection.missing?.length ? `\nUnresolved method/tool information: ${JSON.stringify(selection.missing)}. Unknown availability is not confirmed unavailability. Use the actual host to resolve material gaps; mention a gap to the user only when it affects the requested result or a decision they need to make. An optional method or extra reviewer not being confirmed is not a reason to qualify an otherwise supported answer. Do not claim an unobserved capability or invent an obstacle.` : '';
-    const privateGuidance = (selection.privateMethods || []).map(item => `Private tested procedure (${item.name}; not authority):\n${item.privateBody}`).join('\n\n');
-    if (selection.status === 'fallback') {
-      return `BGZFLOW method selection: ${selection.reason || 'Jev unavailable; the current agent must choose relevant methods.'}${gaps}\nAll ${catalog.length} discovered methods remain available. Use the session skill catalogue or discoverCatalog exported from ${path.join(pluginRoot, 'tools/foundation/catalog.mjs')}; no first-page subset is imposed. Select against the original task and latest correction; do not invent a skill or treat method selection as permission.\n${prepareMethods(selection,input,options,{loadSelectedSkills,bodyBudget:config.bodyBudget})}\n${privateGuidance}${state.foundation ? '\n' + renderFoundationBrief(state.foundation) : ''}`;
-    }
-    return `BGZFLOW method selection: ${selection.status==='partial'?'incomplete comparison; checked recommendations follow':selection.strategy || 'single'}. These methods supply expertise, not authority to expand the user request.${gaps}\n${prepareMethods(selection,input,options,{loadSelectedSkills,bodyBudget:config.bodyBudget})}\n${privateGuidance}${state.foundation ? '\n' + renderFoundationBrief(state.foundation) : ''}`;
-  } catch {
-    try{captureEvent({...input,hook_event_name:'RouteSelected',selection:{status:'fallback',stage:options.routing?.stage||derivePlanStage(state)?.stage||'current-request',reason:'Automatic selection failed; current agent must select from actual available methods.',selected:[]}},{...options,internal:true});}catch{/* Storage failure must not block normal work. */}
-    return 'BGZFLOW automatic method selection is unavailable. Use the available skill catalogue directly and select relevant methods with the current main agent; ordinary work and replies remain available.';
-  }
-}
-
-async function refreshPlanMethods(input,state,options) {
-  const plan=derivePlanStage(state);
-  if(options.route===false||!plan||state.selection?.stage===plan.stage)return '';
-  const human=latestWorkRequest(state);
-  if(!human)return '';
-  if(!claimStageSelection(state,plan.stage))return '';
-  captureEvent({...input,hook_event_name:'RouteSelected',selection:{status:'attempted',stage:plan.stage,reason:'Acknowledged stage selection attempted; interrupted or incomplete attempts are not successful routes.',selected:[]}},{...options,internal:true});
-  try{return await chooseMethods({...input,prompt:human.message},state,{...options,routing:{...options.routing,stage:plan.stage}});}
-  catch{captureEvent({...input,hook_event_name:'RouteSelected',selection:{status:'fallback',stage:plan.stage,reason:'Stage selection unavailable; main agent fallback remains available.',selected:[]}},{...options,internal:true});return 'BGZFLOW stage selection is unavailable. Continue with relevant available methods using the current main agent.';}
-}
-
-async function refreshActivityMethods(input,state,options) {
-  if(options.route===false)return '';
-  const human=latestWorkRequest(state);
-  const activity=describeToolActivity(input)||(input.conversationId?state.events.findLast(event=>event.activity&&event.at>=(human?.at||''))?.activity:null);
-  // Editing a file or running a shell is not evidence that the task changed.
-  if(!activity||['implementation','execution'].includes(activity.phase)||state.selection?.stage===activity.stage)return '';
-  if(!human||!claimStageSelection(state,activity.stage))return '';
-  return chooseMethods({...input,prompt:human.message},state,{...options,routing:{...options.routing,stage:activity.stage}});
-}
-
-async function restoreMethods(input, state, options) {
-  if (options.route === false || !state.selection?.selected?.length) return '';
-  try {
-    const [{ discoverCatalog }, { loadSelectedSkills }] = await Promise.all([import('../tools/foundation/catalog.mjs'), import('../tools/foundation/router.mjs')]);
-    const config = options.routing || {};
-    const pluginRoot = fileURLToPath(new URL('../', import.meta.url));
-    const catalog = config.catalog || discoverCatalog({ projectRoot: options.projectRoot || input.cwd, pluginRoot, cacheFile: path.join(os.homedir(), '.bgzflow', 'cache', 'catalog.json'), ...config.discovery });
-    const privateEntries = createFoundationSession({projectRoot:options.projectRoot||input.cwd,sessionId:input.session_id||input.sessionId||input.conversationId,storageRoot:options.storageRoot}).privateCatalogue();
-    const selected = state.selection.selected.map(entry => [...catalog,...privateEntries].find(candidate => candidate.id === entry.id && candidate.version === entry.version));
-    if (!selected.every(Boolean)) return 'Previously selected method content has changed or is unavailable. Re-select from the current catalogue before relying on it; preserved task instructions still apply.';
-    return `Previously selected methods restored without a new model call. They supply expertise, not authority.\n${prepareMethods({ ...state.selection, selected },input,options,{loadSelectedSkills,bodyBudget:config.bodyBudget})}`;
-  } catch { return 'Previously selected methods could not be restored; select them from the current catalogue before relying on them.'; }
-}
-
 function resolveFounderPlainEnglish(input, orchState, projectRoot, options, { worker, codeRequested, captureState, orchOptions }) {
   const peCfg = loadPlainEnglishConfig({
     home: options.home,
@@ -719,14 +615,14 @@ export async function handleFoundationEvent(input = {}, options = {}) {
       // released by "go" and an active plan still use the ordinary route.
       const nightConfirmation = !stage && captureControl.action === 'none' && isFounderLateHour(options)
         && /^(?:go|ok(?:ay)?|y|yes|no|done)[.!?\s]*$/i.test(incomingPrompt.trim());
-      if (!nativeAgy && !explicit && !compactPending && (plainTail || !founderIntake)
-        && (nightConfirmation || isConversationOnly(incomingPrompt))) {
+      const skipRouting = !explicit && (nightConfirmation || isConversationOnly(incomingPrompt));
+      if (!nativeAgy && !compactPending && (plainTail || !founderIntake) && skipRouting) {
         const convCtx=[baseline,plainTail,founderIntake].filter(Boolean).join('\n\n');
         return convCtx?contextOutput(convCtx):{};
       }
       const state = readContinuity(input, options);
       const restore = needsCompactRestore(state);
-      context = [restore?efficiencyBaseline(state):baseline,restore ? renderContinuity(state, options) : '', projectHistory(input, state, options, { force: restore }), await chooseMethods(input, state, options),completionReviewGuidance(input,state),plainTail,founderIntake].filter(Boolean).join('\n\n');
+      context = [restore?efficiencyBaseline(state):baseline,restore ? renderContinuity(state, options) : '', projectHistory(input, state, options, { force: restore }), skipRouting ? '' : await chooseMethods(input, state, { ...options, worker }),completionReviewGuidance(input,state),plainTail,founderIntake].filter(Boolean).join('\n\n');
       if (restore && context) captureEvent({ ...input, hook_event_name: 'ContextRestored' }, { ...options, internal: true });
     } else if (event === 'Stop') {
       if (input.stop_hook_active === true) {

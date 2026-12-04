@@ -7,7 +7,7 @@
 **Architected & Built by [Simeon Kontogeorges](https://github.com/socialiserapp-design)**
 
 [![CI](https://github.com/socialiserapp-design/BGZFLOW/actions/workflows/ci.yml/badge.svg)](https://github.com/socialiserapp-design/BGZFLOW/actions/workflows/ci.yml)
-[![Version: 3.1.1](https://img.shields.io/badge/release-v3.1.1-111827?style=for-the-badge)](CHANGELOG.md)
+[![Version: 3.1.2](https://img.shields.io/badge/release-v3.1.2-111827?style=for-the-badge)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2563EB?style=for-the-badge)](LICENSE)
 [![X: @socloapp](https://img.shields.io/badge/X-%40socloapp-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/socloapp)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Simeon%20Kontogeorges-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/simeon-konto-soclo/)
